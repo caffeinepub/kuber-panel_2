@@ -1,90 +1,347 @@
 import React, { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import {
-  Users, CheckCircle, XCircle, Settings, LogOut, CreditCard,
-  Activity, TrendingUp, ArrowDownCircle, Key, Percent, Copy, Check,
+  Users,
+  Key,
+  CreditCard,
+  Activity,
+  Settings,
+  LogOut,
+  CheckCircle,
+  XCircle,
+  Clock,
   RefreshCw,
+  Plus,
+  Copy,
+  Check,
+  AlertCircle,
+  Loader2,
+  UserCheck,
+  UserX,
+  DollarSign,
+  Building2,
+  Sparkles,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Label } from '@/components/ui/label';
 import {
   useGetAllUsers,
-  useActivateUser,
-  useDeactivateUser,
-  useAssignActivationCode,
+  useListActivationCodes,
+  useGenerateActivationCode,
   useGetPendingBankAccounts,
+  useGetAllBankAccounts,
   useVerifyBankAccount,
   useRejectBankAccount,
-  useGetSupportLinks,
-  useUpdateSupportLinks,
+  useSimulateCommission,
+  useTriggerFundActivity,
   useApproveWithdrawal,
   useRejectWithdrawal,
-  useTriggerFundActivity,
-  useSimulateCommission,
+  useGetSupportLinks,
+  useUpdateSupportLinks,
+  useActivateUser,
+  useDeactivateUser,
   useSimulateWithdrawal,
-  useGenerateActivationCode,
-  useGetAllActivationCodes,
-  useGetCommissionRates,
-  useUpdateCommissionRates,
-  useSetUserFundType,
-  CommissionRates,
 } from '../hooks/useQueries';
-import { FundType, TransactionType, WithdrawalMethod } from '../backend';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
+import { ApprovalStatus, FundType, TransactionType } from '../backend';
 
-type TabId = 'users' | 'bank' | 'support' | 'withdrawals' | 'simulator' | 'codes' | 'commission';
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatDate(ts: number | bigint): string {
-  if (!ts) return '—';
-  const ms = typeof ts === 'bigint' ? Number(ts) / 1_000_000 : ts;
-  return new Date(ms).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+function formatDate(timestamp: bigint): string {
+  const ms = Number(timestamp) / 1_000_000;
+  return new Date(ms).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = () => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+function formatMethod(method: { __kind__: string; upi?: string; bankAccount?: string; usdt?: string }): string {
+  if (method.__kind__ === 'upi') return `UPI: ${method.upi}`;
+  if (method.__kind__ === 'bankAccount') return `Bank: ${method.bankAccount}`;
+  if (method.__kind__ === 'usdt') return `USDT: ${method.usdt}`;
+  return 'Unknown';
+}
+
+// ─── ActivationCodesTab ───────────────────────────────────────────────────────
+
+interface ActivationCodesTabProps {
+  users: Array<{ id: string; email: string }>;
+}
+
+function ActivationCodesTab({ users: _users }: ActivationCodesTabProps) {
+  const [lastGeneratedCode, setLastGeneratedCode] = useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  const generateMutation = useGenerateActivationCode();
+  const { data: activationCodes = [], isLoading: codesLoading, refetch: refetchCodes } = useListActivationCodes();
+
+  const handleGenerate = async () => {
+    try {
+      const newCode = await generateMutation.mutateAsync();
+      setLastGeneratedCode(newCode);
+    } catch {
+      // error shown via mutation state
+    }
   };
+
+  const handleCopy = (c: string) => {
+    navigator.clipboard.writeText(c);
+    setCopiedCode(c);
+    setTimeout(() => setCopiedCode(null), 2000);
+  };
+
+  const unusedCount = activationCodes.filter((c) => !c.isUsed).length;
+  const usedCount = activationCodes.filter((c) => c.isUsed).length;
+
   return (
-    <button onClick={handleCopy} className="ml-1 text-white/40 hover:text-gold transition-colors">
-      {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
-    </button>
+    <div className="space-y-6">
+      {/* Stats Row */}
+      <div className="grid grid-cols-3 gap-3">
+        <Card className="border-gold/20 bg-navy-dark/60">
+          <CardContent className="py-3 text-center">
+            <p className="text-2xl font-bold text-gold">{activationCodes.length}</p>
+            <p className="text-gold/50 text-xs mt-0.5">Total Codes</p>
+          </CardContent>
+        </Card>
+        <Card className="border-green-500/30 bg-green-500/5">
+          <CardContent className="py-3 text-center">
+            <p className="text-2xl font-bold text-green-400">{unusedCount}</p>
+            <p className="text-green-400/60 text-xs mt-0.5">Unused</p>
+          </CardContent>
+        </Card>
+        <Card className="border-red-500/30 bg-red-500/5">
+          <CardContent className="py-3 text-center">
+            <p className="text-2xl font-bold text-red-400">{usedCount}</p>
+            <p className="text-red-400/60 text-xs mt-0.5">Used</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Generate Card */}
+      <Card className="border-gold/30 bg-navy-dark/60">
+        <CardHeader>
+          <CardTitle className="text-gold text-base flex items-center gap-2">
+            <Sparkles className="w-4 h-4" />
+            Generate New Activation Code
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-gold/50 text-sm">
+            Click the button below to generate a unique, single-use activation code. Share it with the user who needs to activate their account.
+          </p>
+
+          <Button
+            onClick={handleGenerate}
+            disabled={generateMutation.isPending}
+            className="gold-btn w-full sm:w-auto"
+          >
+            {generateMutation.isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Plus className="w-4 h-4 mr-2" />
+                Generate Code
+              </>
+            )}
+          </Button>
+
+          {/* Generated Code Display */}
+          {lastGeneratedCode && !generateMutation.isPending && (
+            <div className="mt-2 p-4 rounded-xl border border-gold/40 bg-gold/5 space-y-2">
+              <div className="flex items-center gap-2 text-green-400 text-sm font-medium">
+                <CheckCircle className="w-4 h-4" />
+                New code generated successfully!
+              </div>
+              <div className="flex items-center gap-3">
+                <code className="flex-1 font-mono text-gold font-bold text-lg tracking-widest bg-navy-dark/80 rounded-lg px-4 py-2 border border-gold/20 select-all">
+                  {lastGeneratedCode}
+                </code>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => handleCopy(lastGeneratedCode)}
+                  className="text-gold/60 hover:text-gold border border-gold/20 hover:border-gold/40"
+                  title="Copy code"
+                >
+                  {copiedCode === lastGeneratedCode ? (
+                    <Check className="w-4 h-4 text-green-400" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+              <p className="text-gold/40 text-xs">
+                ⚠️ This code can only be used once. Share it with the intended user.
+              </p>
+            </div>
+          )}
+
+          {generateMutation.isError && (
+            <div className="flex items-center gap-2 text-red-400 text-sm bg-red-400/10 rounded-lg px-3 py-2">
+              <AlertCircle className="w-4 h-4" />
+              {(generateMutation.error as Error)?.message || 'Failed to generate code. Please try again.'}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Codes List */}
+      <Card className="border-gold/20 bg-navy-dark/60">
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-gold text-base">All Activation Codes</CardTitle>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => refetchCodes()}
+            className="text-gold/60 hover:text-gold"
+          >
+            <RefreshCw className="w-3 h-3 mr-1" />
+            Refresh
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {codesLoading ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-gold" />
+            </div>
+          ) : activationCodes.length === 0 ? (
+            <div className="text-center py-8 text-gold/40">
+              No activation codes generated yet. Click "Generate Code" to create one.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-gold/20">
+                    <TableHead className="text-gold/70">Code</TableHead>
+                    <TableHead className="text-gold/70">Status</TableHead>
+                    <TableHead className="text-gold/70">Created At</TableHead>
+                    <TableHead className="text-gold/70 text-right">Copy</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[...activationCodes]
+                    .sort((a, b) => Number(b.createdAt - a.createdAt))
+                    .map((ac) => (
+                      <TableRow
+                        key={ac.code}
+                        className={`border-gold/10 transition-colors ${
+                          ac.isUsed ? 'opacity-50 hover:opacity-60' : 'hover:bg-gold/5'
+                        }`}
+                      >
+                        <TableCell>
+                          <code
+                            className={`font-mono font-semibold text-sm ${
+                              ac.isUsed ? 'line-through text-gold/40' : 'text-gold'
+                            }`}
+                          >
+                            {ac.code}
+                          </code>
+                        </TableCell>
+                        <TableCell>
+                          {ac.isUsed ? (
+                            <Badge className="bg-red-500/20 text-red-400 border border-red-500/30 text-xs">
+                              <XCircle className="w-3 h-3 mr-1" />
+                              Used
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-green-500/20 text-green-400 border border-green-500/30 text-xs">
+                              <CheckCircle className="w-3 h-3 mr-1" />
+                              Unused
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-gold/60 text-sm">{formatDate(ac.createdAt)}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleCopy(ac.code)}
+                            disabled={ac.isUsed}
+                            className="text-gold/60 hover:text-gold disabled:opacity-30"
+                            title={ac.isUsed ? 'Code already used' : 'Copy code'}
+                          >
+                            {copiedCode === ac.code ? (
+                              <Check className="w-4 h-4 text-green-400" />
+                            ) : (
+                              <Copy className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
+// ─── Main AdminDashboard ──────────────────────────────────────────────────────
+
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<TabId>('users');
 
-  // ── Data queries ──────────────────────────────────────────────────────────
-  const { data: users = [], isLoading: usersLoading, refetch: refetchUsers } = useGetAllUsers();
-  const { data: pendingAccounts = [] } = useGetPendingBankAccounts();
+  // Queries
+  const { data: allUsers = [], isLoading: usersLoading, refetch: refetchUsers } = useGetAllUsers();
+  const { data: pendingBankAccounts = [], isLoading: pendingBALoading } = useGetPendingBankAccounts();
+  const { data: allBankAccounts = [] } = useGetAllBankAccounts();
   const { data: supportLinks } = useGetSupportLinks();
-  const { data: commissionRates } = useGetCommissionRates();
 
-  // ── Activation codes ──────────────────────────────────────────────────────
-  const { data: activationCodes = [] } = useGetAllActivationCodes(users);
+  // Mutations
+  const verifyBankMutation = useVerifyBankAccount();
+  const rejectBankMutation = useRejectBankAccount();
+  const simulateCommissionMutation = useSimulateCommission();
+  const triggerFundMutation = useTriggerFundActivity();
+  const approveWithdrawalMutation = useApproveWithdrawal();
+  const rejectWithdrawalMutation = useRejectWithdrawal();
+  const updateSupportMutation = useUpdateSupportLinks();
+  const activateUserMutation = useActivateUser();
+  const deactivateUserMutation = useDeactivateUser();
+  const simulateWithdrawalMutation = useSimulateWithdrawal();
 
-  // ── Mutations ─────────────────────────────────────────────────────────────
-  const activateUser = useActivateUser();
-  const deactivateUser = useDeactivateUser();
-  const assignCode = useAssignActivationCode();
-  const verifyBank = useVerifyBankAccount();
-  const rejectBank = useRejectBankAccount();
-  const updateSupport = useUpdateSupportLinks();
-  const approveWithdrawal = useApproveWithdrawal();
-  const rejectWithdrawal = useRejectWithdrawal();
-  const triggerActivity = useTriggerFundActivity();
-  const simulateCommission = useSimulateCommission();
-  const simulateWithdrawal = useSimulateWithdrawal();
-  const generateCode = useGenerateActivationCode();
-  const updateRates = useUpdateCommissionRates();
-  const setUserFundType = useSetUserFundType();
-
-  // ── Support form ──────────────────────────────────────────────────────────
+  // Local state
+  const [commissionUserId, setCommissionUserId] = useState('');
+  const [commissionAmount, setCommissionAmount] = useState('');
+  const [fundUserId, setFundUserId] = useState('');
+  const [fundAmount, setFundAmount] = useState('');
+  const [fundType, setFundType] = useState<FundType>(FundType.gaming);
+  const [fundTxType, setFundTxType] = useState<TransactionType>(TransactionType.credit);
   const [telegramLink, setTelegramLink] = useState(supportLinks?.[0] ?? '');
   const [whatsappLink, setWhatsappLink] = useState(supportLinks?.[1] ?? '');
+  const [supportSuccess, setSupportSuccess] = useState('');
+  const [withdrawalUserId, setWithdrawalUserId] = useState('');
+  const [withdrawalAmount, setWithdrawalAmount] = useState('');
+  const [withdrawalMethod, setWithdrawalMethod] = useState<'upi' | 'bankAccount' | 'usdt'>('upi');
+  const [withdrawalMethodValue, setWithdrawalMethodValue] = useState('');
+
   React.useEffect(() => {
     if (supportLinks) {
       setTelegramLink(supportLinks[0]);
@@ -92,865 +349,685 @@ export default function AdminDashboard() {
     }
   }, [supportLinks]);
 
-  // ── Simulator form ────────────────────────────────────────────────────────
-  const [simUserId, setSimUserId] = useState('');
-  const [simFundType, setSimFundType] = useState<FundType>(FundType.gaming);
-  const [simAmount, setSimAmount] = useState('');
-  const [simTxType, setSimTxType] = useState<TransactionType>(TransactionType.credit);
-  const [simLabel, setSimLabel] = useState('');
-  const [commSimUserId, setCommSimUserId] = useState('');
-  const [commSimAmount, setCommSimAmount] = useState('');
-  const [wdSimUserId, setWdSimUserId] = useState('');
-  const [wdSimAmount, setWdSimAmount] = useState('');
-  const [wdSimMethod, setWdSimMethod] = useState<'upi' | 'usdt' | 'bankAccount'>('upi');
-  const [wdSimMethodValue, setWdSimMethodValue] = useState('');
-
-  // ── Activation code form ──────────────────────────────────────────────────
-  const [codeUserId, setCodeUserId] = useState('');
-  const [generatedCode, setGeneratedCode] = useState('');
-
-  // ── Commission rates form ─────────────────────────────────────────────────
-  const [rateGaming, setRateGaming] = useState(String(commissionRates?.gaming ?? 15));
-  const [rateStock, setRateStock] = useState(String(commissionRates?.stock ?? 30));
-  const [ratePolitical, setRatePolitical] = useState(String(commissionRates?.political ?? 30));
-  const [rateMixed, setRateMixed] = useState(String(commissionRates?.mixed ?? 25));
-  const [fundTypeUserId, setFundTypeUserId] = useState('');
-  const [fundTypeValue, setFundTypeValue] = useState<FundType>(FundType.gaming);
-
-  React.useEffect(() => {
-    if (commissionRates) {
-      setRateGaming(String(commissionRates.gaming));
-      setRateStock(String(commissionRates.stock));
-      setRatePolitical(String(commissionRates.political));
-      setRateMixed(String(commissionRates.mixed));
-    }
-  }, [commissionRates]);
-
   const handleLogout = () => {
-    localStorage.removeItem('kuber_user_id');
-    localStorage.removeItem('kuber_user_email');
-    localStorage.removeItem('kuber_is_admin');
+    localStorage.removeItem('userId');
+    localStorage.removeItem('isAdmin');
     navigate({ to: '/login' });
   };
 
-  const tabs: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: 'users', label: 'Users', icon: <Users className="w-4 h-4" /> },
-    { id: 'codes', label: 'Activation Codes', icon: <Key className="w-4 h-4" /> },
-    { id: 'commission', label: 'Commission Rates', icon: <Percent className="w-4 h-4" /> },
-    { id: 'bank', label: 'Bank Verification', icon: <CreditCard className="w-4 h-4" /> },
-    { id: 'withdrawals', label: 'Withdrawals', icon: <ArrowDownCircle className="w-4 h-4" /> },
-    { id: 'simulator', label: 'Simulators', icon: <Activity className="w-4 h-4" /> },
-    { id: 'support', label: 'Support', icon: <Settings className="w-4 h-4" /> },
-  ];
+  const handleSimulateCommission = async () => {
+    if (!commissionUserId || !commissionAmount) return;
+    try {
+      await simulateCommissionMutation.mutateAsync({
+        userId: commissionUserId,
+        amount: BigInt(commissionAmount),
+      });
+      setCommissionUserId('');
+      setCommissionAmount('');
+    } catch {}
+  };
 
-  // ── Withdrawal helpers ────────────────────────────────────────────────────
-  const allWithdrawals = users.flatMap(u =>
-    u.withdrawals.map((w, i) => ({ ...w, userId: u.id, userEmail: u.email, index: i }))
+  const handleTriggerFund = async () => {
+    if (!fundUserId || !fundAmount) return;
+    try {
+      await triggerFundMutation.mutateAsync({
+        userId: fundUserId,
+        fundType,
+        amount: BigInt(fundAmount),
+        transactionType: fundTxType,
+      });
+      setFundUserId('');
+      setFundAmount('');
+    } catch {}
+  };
+
+  const handleUpdateSupport = async () => {
+    try {
+      await updateSupportMutation.mutateAsync({ telegramLink, whatsappLink });
+      setSupportSuccess('Support links updated!');
+      setTimeout(() => setSupportSuccess(''), 3000);
+    } catch {}
+  };
+
+  const handleSimulateWithdrawal = async () => {
+    if (!withdrawalUserId || !withdrawalAmount || !withdrawalMethodValue) return;
+    let method: { __kind__: string; upi?: string; bankAccount?: string; usdt?: string };
+    if (withdrawalMethod === 'upi') method = { __kind__: 'upi', upi: withdrawalMethodValue };
+    else if (withdrawalMethod === 'bankAccount') method = { __kind__: 'bankAccount', bankAccount: withdrawalMethodValue };
+    else method = { __kind__: 'usdt', usdt: withdrawalMethodValue };
+
+    try {
+      await simulateWithdrawalMutation.mutateAsync({
+        userId: withdrawalUserId,
+        amount: BigInt(withdrawalAmount),
+        method: method as any,
+      });
+      setWithdrawalUserId('');
+      setWithdrawalAmount('');
+      setWithdrawalMethodValue('');
+    } catch {}
+  };
+
+  // Collect all withdrawals from all users for admin view
+  const allWithdrawals = allUsers.flatMap((u) =>
+    u.withdrawals.map((w, idx) => ({ ...w, userEmail: u.email, userId: u.id, index: idx }))
   );
-  const pendingWithdrawals = allWithdrawals.filter(w => w.status === 'pending');
 
   return (
-    <div className="min-h-screen bg-navy text-white flex flex-col">
+    <div className="min-h-screen bg-navy-dark text-gold">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-navy/95 backdrop-blur border-b border-gold/20 px-4 py-3 flex items-center gap-3">
-        <img src="/assets/generated/kuber-logo.dim_512x512.png" alt="Kuber" className="w-8 h-8 rounded-lg" />
-        <h1 className="text-lg font-bold text-gold flex-1">Admin Panel</h1>
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-1.5 text-white/50 hover:text-red-400 transition-colors text-sm"
-        >
-          <LogOut className="w-4 h-4" />
-          Logout
-        </button>
+      <header className="border-b border-gold/20 bg-navy-dark/95 backdrop-blur sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/assets/generated/kuber-logo.dim_512x512.png" alt="Kuber" className="w-8 h-8 rounded-full" />
+            <div>
+              <h1 className="text-gold font-bold text-lg leading-none">Kuber Panel</h1>
+              <p className="text-gold/50 text-xs">Admin Dashboard</p>
+            </div>
+          </div>
+          <Button onClick={handleLogout} variant="ghost" size="sm" className="text-gold/70 hover:text-gold">
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </Button>
+        </div>
       </header>
 
-      {/* Tab bar */}
-      <div className="overflow-x-auto border-b border-white/10 bg-white/5">
-        <div className="flex min-w-max px-2">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? 'border-gold text-gold'
-                  : 'border-transparent text-white/50 hover:text-white/80'
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <main className="max-w-7xl mx-auto px-4 py-6">
+        <Tabs defaultValue="users" className="space-y-6">
+          <TabsList className="bg-navy-mid/50 border border-gold/20 flex-wrap h-auto gap-1 p-1">
+            <TabsTrigger value="users" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <Users className="w-3 h-3 mr-1" /> Users
+            </TabsTrigger>
+            <TabsTrigger value="activation" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <Key className="w-3 h-3 mr-1" /> Activation Codes
+            </TabsTrigger>
+            <TabsTrigger value="bank" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <Building2 className="w-3 h-3 mr-1" /> Bank Accounts
+            </TabsTrigger>
+            <TabsTrigger value="withdrawals" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <CreditCard className="w-3 h-3 mr-1" /> Withdrawals
+            </TabsTrigger>
+            <TabsTrigger value="commission" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <DollarSign className="w-3 h-3 mr-1" /> Commission
+            </TabsTrigger>
+            <TabsTrigger value="fund" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <Activity className="w-3 h-3 mr-1" /> Fund Activity
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-gold data-[state=active]:text-navy-dark text-gold/70 text-xs sm:text-sm">
+              <Settings className="w-3 h-3 mr-1" /> Settings
+            </TabsTrigger>
+          </TabsList>
 
-      {/* Content */}
-      <main className="flex-1 overflow-y-auto p-4">
-
-        {/* ── USERS TAB ── */}
-        {activeTab === 'users' && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-white font-semibold text-lg">All Users ({users.length})</h2>
-              <button
+          {/* ── USERS TAB ── */}
+          <TabsContent value="users" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-gold font-semibold text-lg">Registered Users</h2>
+              <Button
+                size="sm"
+                variant="ghost"
                 onClick={() => refetchUsers()}
-                className="flex items-center gap-1.5 text-white/50 hover:text-gold transition-colors text-sm"
+                className="text-gold/70 hover:text-gold"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4 mr-1" />
                 Refresh
-              </button>
+              </Button>
             </div>
+
             {usersLoading ? (
-              <div className="space-y-2">
-                {[...Array(4)].map((_, i) => (
-                  <div key={i} className="h-20 rounded-xl bg-white/5 animate-pulse" />
-                ))}
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-gold" />
               </div>
-            ) : users.length === 0 ? (
-              <div className="text-center py-12 text-white/40">No users registered yet.</div>
+            ) : allUsers.length === 0 ? (
+              <Card className="border-gold/20 bg-navy-dark/60">
+                <CardContent className="py-12 text-center text-gold/40">
+                  No users registered yet.
+                </CardContent>
+              </Card>
             ) : (
-              <ScrollArea className="h-[calc(100vh-220px)]">
-                <div className="space-y-2 pr-2">
-                  {users.map(user => (
-                    <div key={user.id} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                      <div className="flex items-start justify-between gap-2 flex-wrap">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-white font-medium text-sm truncate">{user.email}</span>
-                            <Badge variant={user.activationCode ? 'default' : 'secondary'} className="text-xs">
-                              {user.activationCode ? 'Active' : 'Inactive'}
-                            </Badge>
-                          </div>
-                          <div className="text-white/40 text-xs mt-1">
-                            ID: {user.id}
-                            {user.activationCode && (
-                              <span className="ml-2 text-gold/70">
-                                Code: {user.activationCode}
-                                <CopyButton text={user.activationCode} />
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-white/30 text-xs mt-0.5">
-                            Balance: ₹{Number(user.commissionBalance).toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                        <div className="flex gap-2 flex-wrap shrink-0">
-                          <button
-                            onClick={() => activateUser.mutate(user.id)}
-                            disabled={activateUser.isPending}
-                            className="flex items-center gap-1 bg-green-500/20 border border-green-500/30 text-green-400 text-xs px-3 py-1.5 rounded-lg hover:bg-green-500/30 transition-colors disabled:opacity-50"
-                          >
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            Activate
-                          </button>
-                          <button
-                            onClick={() => deactivateUser.mutate(user.id)}
-                            disabled={deactivateUser.isPending}
-                            className="flex items-center gap-1 bg-red-500/20 border border-red-500/30 text-red-400 text-xs px-3 py-1.5 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50"
-                          >
-                            <XCircle className="w-3.5 h-3.5" />
-                            Deactivate
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
+              <Card className="border-gold/20 bg-navy-dark/60">
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-gold/20">
+                          <TableHead className="text-gold/70">ID</TableHead>
+                          <TableHead className="text-gold/70">Email</TableHead>
+                          <TableHead className="text-gold/70">Registered At</TableHead>
+                          <TableHead className="text-gold/70">Status</TableHead>
+                          <TableHead className="text-gold/70">Commission</TableHead>
+                          <TableHead className="text-gold/70">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allUsers.map((user) => (
+                          <TableRow key={user.id} className="border-gold/10 hover:bg-gold/5">
+                            <TableCell className="text-gold/60 text-xs font-mono">{user.id}</TableCell>
+                            <TableCell className="text-gold text-sm">{user.email}</TableCell>
+                            <TableCell className="text-gold/60 text-xs">{formatDate(user.registrationTime)}</TableCell>
+                            <TableCell>
+                              {user.isActive ? (
+                                <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">Active</Badge>
+                              ) : (
+                                <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-xs">Inactive</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-gold/80 text-sm">
+                              ₹{user.commissionBalance.toString()}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                {user.isActive ? (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => deactivateUserMutation.mutate(user.id)}
+                                    disabled={deactivateUserMutation.isPending}
+                                    className="text-red-400 hover:text-red-300 hover:bg-red-400/10 text-xs h-7 px-2"
+                                  >
+                                    {deactivateUserMutation.isPending ? (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    ) : (
+                                      <><UserX className="w-3 h-3 mr-1" />Deactivate</>
+                                    )}
+                                  </Button>
+                                ) : (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => activateUserMutation.mutate(user.id)}
+                                    disabled={activateUserMutation.isPending}
+                                    className="text-green-400 hover:text-green-300 hover:bg-green-400/10 text-xs h-7 px-2"
+                                  >
+                                    {activateUserMutation.isPending ? (
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                    ) : (
+                                      <><UserCheck className="w-3 h-3 mr-1" />Activate</>
+                                    )}
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
             )}
-          </div>
-        )}
+          </TabsContent>
 
-        {/* ── ACTIVATION CODES TAB ── */}
-        {activeTab === 'codes' && (
-          <div className="space-y-5">
-            <h2 className="text-white font-semibold text-lg">Activation Codes</h2>
+          {/* ── ACTIVATION CODES TAB ── */}
+          <TabsContent value="activation" className="space-y-4">
+            <h2 className="text-gold font-semibold text-lg">Activation Codes</h2>
+            <ActivationCodesTab users={allUsers.map((u) => ({ id: u.id, email: u.email }))} />
+          </TabsContent>
 
-            {/* Generate Code Form */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <h3 className="text-gold font-medium flex items-center gap-2">
-                <Key className="w-4 h-4" />
-                Generate New Code
-              </h3>
-              <div>
-                <label className="text-white/60 text-xs mb-1 block">Select User</label>
-                <select
-                  value={codeUserId}
-                  onChange={e => setCodeUserId(e.target.value)}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                >
-                  <option value="">-- Select a user --</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id} className="bg-navy text-white">
-                      {u.email} (ID: {u.id})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                onClick={async () => {
-                  if (!codeUserId) return;
-                  const user = users.find(u => u.id === codeUserId);
-                  if (!user) return;
-                  try {
-                    const code = await generateCode.mutateAsync({ userId: codeUserId, userEmail: user.email });
-                    setGeneratedCode(code);
-                  } catch (err) {
-                    console.error(err);
-                  }
-                }}
-                disabled={!codeUserId || generateCode.isPending}
-                className="w-full bg-gold text-navy font-bold py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {generateCode.isPending ? (
-                  <div className="w-4 h-4 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
-                ) : (
-                  <Key className="w-4 h-4" />
-                )}
-                Generate & Assign Code
-              </button>
-              {generatedCode && (
-                <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-3 flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-400 shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-green-400 text-xs font-medium">Code Generated!</div>
-                    <div className="text-white font-mono text-sm mt-0.5 break-all">{generatedCode}</div>
+          {/* ── BANK ACCOUNTS TAB ── */}
+          <TabsContent value="bank" className="space-y-4">
+            <h2 className="text-gold font-semibold text-lg">Bank Accounts</h2>
+
+            {/* Pending */}
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base flex items-center gap-2">
+                  <Clock className="w-4 h-4" />
+                  Pending Verification
+                  {pendingBankAccounts.length > 0 && (
+                    <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 ml-2">
+                      {pendingBankAccounts.length}
+                    </Badge>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {pendingBALoading ? (
+                  <div className="flex items-center justify-center py-6">
+                    <Loader2 className="w-5 h-5 animate-spin text-gold" />
                   </div>
-                  <CopyButton text={generatedCode} />
-                </div>
-              )}
-            </div>
-
-            {/* Codes List */}
-            <div>
-              <h3 className="text-white/70 font-medium mb-3 text-sm">Generated Codes ({activationCodes.length})</h3>
-              {activationCodes.length === 0 ? (
-                <div className="text-center py-8 text-white/30 text-sm">No codes generated yet.</div>
-              ) : (
-                <div className="space-y-2">
-                  {activationCodes.map(entry => (
-                    <div key={entry.code} className="bg-white/5 border border-white/10 rounded-xl p-3">
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-gold text-sm">{entry.code}</span>
-                            <CopyButton text={entry.code} />
-                          </div>
-                          <div className="text-white/40 text-xs mt-1">
-                            User: {entry.userEmail}
-                          </div>
-                          <div className="text-white/30 text-xs">
-                            Generated: {new Date(entry.generatedAt).toLocaleString('en-IN')}
-                          </div>
-                        </div>
-                        <Badge variant={entry.isUsed ? 'secondary' : 'default'} className="shrink-0">
-                          {entry.isUsed ? 'Used' : 'Active'}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Manual assign code */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <h3 className="text-white/70 font-medium text-sm">Manual Code Assignment</h3>
-              <ManualAssignForm users={users} assignCode={assignCode} />
-            </div>
-          </div>
-        )}
-
-        {/* ── COMMISSION RATES TAB ── */}
-        {activeTab === 'commission' && (
-          <div className="space-y-5">
-            <h2 className="text-white font-semibold text-lg">Commission Rates</h2>
-
-            {/* Rates Form */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-4">
-              <h3 className="text-gold font-medium flex items-center gap-2">
-                <Percent className="w-4 h-4" />
-                Update Fund Type Rates
-              </h3>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-purple-400 text-xs mb-1 block font-medium">Gaming Fund (%)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={rateGaming}
-                    onChange={e => setRateGaming(e.target.value)}
-                    className="w-full bg-white/10 border border-purple-500/30 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-purple-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-blue-400 text-xs mb-1 block font-medium">Stock Fund (%)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={rateStock}
-                    onChange={e => setRateStock(e.target.value)}
-                    className="w-full bg-white/10 border border-blue-500/30 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-orange-400 text-xs mb-1 block font-medium">Political Fund (%)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={ratePolitical}
-                    onChange={e => setRatePolitical(e.target.value)}
-                    className="w-full bg-white/10 border border-orange-500/30 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-orange-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-teal-400 text-xs mb-1 block font-medium">Mixed Fund (%)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    value={rateMixed}
-                    onChange={e => setRateMixed(e.target.value)}
-                    className="w-full bg-white/10 border border-teal-500/30 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-teal-400"
-                  />
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  const rates: CommissionRates = {
-                    gaming: Number(rateGaming),
-                    stock: Number(rateStock),
-                    political: Number(ratePolitical),
-                    mixed: Number(rateMixed),
-                  };
-                  updateRates.mutate(rates);
-                }}
-                disabled={updateRates.isPending}
-                className="w-full bg-gold text-navy font-bold py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {updateRates.isPending ? (
-                  <div className="w-4 h-4 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
+                ) : pendingBankAccounts.length === 0 ? (
+                  <p className="text-gold/40 text-sm text-center py-4">No pending bank accounts.</p>
                 ) : (
-                  <Percent className="w-4 h-4" />
-                )}
-                Save Commission Rates
-              </button>
-              {updateRates.isSuccess && (
-                <div className="text-green-400 text-sm text-center flex items-center justify-center gap-1">
-                  <Check className="w-4 h-4" />
-                  Rates updated successfully!
-                </div>
-              )}
-            </div>
-
-            {/* Assign Fund Type to User */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <h3 className="text-white/70 font-medium text-sm flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-gold" />
-                Assign Fund Type to User
-              </h3>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Select User</label>
-                <select
-                  value={fundTypeUserId}
-                  onChange={e => setFundTypeUserId(e.target.value)}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                >
-                  <option value="">-- Select a user --</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id} className="bg-navy text-white">
-                      {u.email} (ID: {u.id})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Fund Type</label>
-                <select
-                  value={fundTypeValue}
-                  onChange={e => setFundTypeValue(e.target.value as FundType)}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                >
-                  <option value={FundType.gaming} className="bg-navy">Gaming (15%)</option>
-                  <option value={FundType.stock} className="bg-navy">Stock (30%)</option>
-                  <option value={FundType.political} className="bg-navy">Political (30%)</option>
-                  <option value={FundType.mixed} className="bg-navy">Mixed (25%)</option>
-                </select>
-              </div>
-              <button
-                onClick={() => {
-                  if (fundTypeUserId) {
-                    setUserFundType.mutate({ userId: fundTypeUserId, fundType: fundTypeValue });
-                  }
-                }}
-                disabled={!fundTypeUserId || setUserFundType.isPending}
-                className="w-full bg-white/10 border border-white/20 text-white font-medium py-2 rounded-lg hover:bg-white/20 transition-colors disabled:opacity-50 text-sm flex items-center justify-center gap-2"
-              >
-                {setUserFundType.isPending ? (
-                  <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                ) : null}
-                Assign Fund Type
-              </button>
-              {setUserFundType.isSuccess && (
-                <div className="text-green-400 text-sm text-center flex items-center justify-center gap-1">
-                  <Check className="w-4 h-4" />
-                  Fund type assigned!
-                </div>
-              )}
-            </div>
-
-            {/* Current Rates Display */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-              <h3 className="text-white/70 font-medium text-sm mb-3">Current Rates</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { label: 'Gaming', value: commissionRates?.gaming ?? 15, color: 'text-purple-400' },
-                  { label: 'Stock', value: commissionRates?.stock ?? 30, color: 'text-blue-400' },
-                  { label: 'Political', value: commissionRates?.political ?? 30, color: 'text-orange-400' },
-                  { label: 'Mixed', value: commissionRates?.mixed ?? 25, color: 'text-teal-400' },
-                ].map(r => (
-                  <div key={r.label} className="bg-white/5 rounded-lg p-3 text-center">
-                    <div className={`text-2xl font-bold ${r.color}`}>{r.value}%</div>
-                    <div className="text-white/40 text-xs mt-1">{r.label}</div>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-gold/20">
+                          <TableHead className="text-gold/70">User ID</TableHead>
+                          <TableHead className="text-gold/70">Bank</TableHead>
+                          <TableHead className="text-gold/70">Account No.</TableHead>
+                          <TableHead className="text-gold/70">IFSC</TableHead>
+                          <TableHead className="text-gold/70">Fund Type</TableHead>
+                          <TableHead className="text-gold/70">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {pendingBankAccounts.map((acc) => (
+                          <TableRow key={acc.id.toString()} className="border-gold/10 hover:bg-gold/5">
+                            <TableCell className="text-gold/60 text-xs font-mono">{acc.userId}</TableCell>
+                            <TableCell className="text-gold text-sm">{acc.bankName}</TableCell>
+                            <TableCell className="text-gold/80 text-sm font-mono">{acc.accountNumber}</TableCell>
+                            <TableCell className="text-gold/80 text-sm font-mono">{acc.ifscCode}</TableCell>
+                            <TableCell>
+                              <Badge className="bg-gold/10 text-gold border-gold/20 text-xs capitalize">
+                                {acc.fundType}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => verifyBankMutation.mutate(acc.id)}
+                                  disabled={verifyBankMutation.isPending}
+                                  className="text-green-400 hover:text-green-300 hover:bg-green-400/10 text-xs h-7 px-2"
+                                >
+                                  <CheckCircle className="w-3 h-3 mr-1" />
+                                  Verify
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => rejectBankMutation.mutate(acc.id)}
+                                  disabled={rejectBankMutation.isPending}
+                                  className="text-red-400 hover:text-red-300 hover:bg-red-400/10 text-xs h-7 px-2"
+                                >
+                                  <XCircle className="w-3 h-3 mr-1" />
+                                  Reject
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── BANK VERIFICATION TAB ── */}
-        {activeTab === 'bank' && (
-          <div>
-            <h2 className="text-white font-semibold text-lg mb-4">
-              Pending Bank Accounts ({pendingAccounts.length})
-            </h2>
-            {pendingAccounts.length === 0 ? (
-              <div className="text-center py-12 text-white/40">No pending bank accounts.</div>
-            ) : (
-              <div className="space-y-3">
-                {pendingAccounts.map(acc => (
-                  <div key={String(acc.id)} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="min-w-0">
-                        <div className="text-white font-medium text-sm">{acc.bankName}</div>
-                        <div className="text-white/50 text-xs mt-1">
-                          Acc: {acc.accountNumber} · IFSC: {acc.ifscCode}
-                        </div>
-                        <div className="text-white/40 text-xs">
-                          User: {acc.userId} · Fund: {acc.fundType}
-                        </div>
-                      </div>
-                      <div className="flex gap-2 shrink-0">
-                        <button
-                          onClick={() => verifyBank.mutate(acc.id)}
-                          disabled={verifyBank.isPending}
-                          className="flex items-center gap-1 bg-green-500/20 border border-green-500/30 text-green-400 text-xs px-3 py-1.5 rounded-lg hover:bg-green-500/30 transition-colors disabled:opacity-50"
-                        >
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => rejectBank.mutate(acc.id)}
-                          disabled={rejectBank.isPending}
-                          className="flex items-center gap-1 bg-red-500/20 border border-red-500/30 text-red-400 text-xs px-3 py-1.5 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          Reject
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── WITHDRAWALS TAB ── */}
-        {activeTab === 'withdrawals' && (
-          <div>
-            <h2 className="text-white font-semibold text-lg mb-4">
-              Pending Withdrawals ({pendingWithdrawals.length})
-            </h2>
-            {pendingWithdrawals.length === 0 ? (
-              <div className="text-center py-12 text-white/40">No pending withdrawals.</div>
-            ) : (
-              <div className="space-y-3">
-                {pendingWithdrawals.map((w, i) => (
-                  <div key={i} className="bg-white/5 border border-white/10 rounded-xl p-4">
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="min-w-0">
-                        <div className="text-white font-medium text-sm">{w.userEmail}</div>
-                        <div className="text-gold font-bold">₹{Number(w.amount).toLocaleString('en-IN')}</div>
-                        <div className="text-white/40 text-xs mt-1">
-                          Method: {w.method.__kind__} · {formatDate(w.timestamp)}
-                        </div>
-                      </div>
-                      <div className="flex gap-2 shrink-0">
-                        <button
-                          onClick={() => approveWithdrawal.mutate({ userId: w.userId, withdrawalIndex: BigInt(w.index) })}
-                          disabled={approveWithdrawal.isPending}
-                          className="flex items-center gap-1 bg-green-500/20 border border-green-500/30 text-green-400 text-xs px-3 py-1.5 rounded-lg hover:bg-green-500/30 transition-colors disabled:opacity-50"
-                        >
-                          <CheckCircle className="w-3.5 h-3.5" />
-                          Approve
-                        </button>
-                        <button
-                          onClick={() => rejectWithdrawal.mutate({ userId: w.userId, withdrawalIndex: BigInt(w.index) })}
-                          disabled={rejectWithdrawal.isPending}
-                          className="flex items-center gap-1 bg-red-500/20 border border-red-500/30 text-red-400 text-xs px-3 py-1.5 rounded-lg hover:bg-red-500/30 transition-colors disabled:opacity-50"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          Reject
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── SIMULATOR TAB ── */}
-        {activeTab === 'simulator' && (
-          <div className="space-y-5">
-            <h2 className="text-white font-semibold text-lg">Activity Simulators</h2>
-
-            {/* Fund Activity Simulator */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <h3 className="text-gold font-medium flex items-center gap-2">
-                <Activity className="w-4 h-4" />
-                Fund Activity Simulator
-              </h3>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Select User</label>
-                <select
-                  value={simUserId}
-                  onChange={e => setSimUserId(e.target.value)}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                >
-                  <option value="">-- Select a user --</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id} className="bg-navy text-white">
-                      {u.email}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-white/50 text-xs mb-1 block">Fund Type</label>
-                  <select
-                    value={simFundType}
-                    onChange={e => setSimFundType(e.target.value as FundType)}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                  >
-                    <option value={FundType.gaming} className="bg-navy">Gaming</option>
-                    <option value={FundType.stock} className="bg-navy">Stock</option>
-                    <option value={FundType.political} className="bg-navy">Political</option>
-                    <option value={FundType.mixed} className="bg-navy">Mixed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-white/50 text-xs mb-1 block">Transaction Type</label>
-                  <select
-                    value={simTxType}
-                    onChange={e => setSimTxType(e.target.value as TransactionType)}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                  >
-                    <option value={TransactionType.credit} className="bg-navy">Credit</option>
-                    <option value={TransactionType.debit} className="bg-navy">Debit</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Amount (₹)</label>
-                <input
-                  type="number"
-                  value={simAmount}
-                  onChange={e => setSimAmount(e.target.value)}
-                  placeholder="e.g. 5000"
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                />
-              </div>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Label / Description</label>
-                <input
-                  type="text"
-                  value={simLabel}
-                  onChange={e => setSimLabel(e.target.value)}
-                  placeholder="e.g. Gaming Fund Credit"
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                />
-              </div>
-              <button
-                onClick={() => {
-                  if (!simUserId || !simAmount) return;
-                  const user = users.find(u => u.id === simUserId);
-                  triggerActivity.mutate({
-                    userId: simUserId,
-                    userEmail: user?.email ?? simUserId,
-                    fundType: simFundType,
-                    amount: BigInt(simAmount),
-                    transactionType: simTxType,
-                    label: simLabel || `${simFundType} ${simTxType}`,
-                  });
-                }}
-                disabled={!simUserId || !simAmount || triggerActivity.isPending}
-                className="w-full bg-gold text-navy font-bold py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {triggerActivity.isPending ? (
-                  <div className="w-4 h-4 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
-                ) : (
-                  <Activity className="w-4 h-4" />
                 )}
-                Trigger Activity
-              </button>
-              {triggerActivity.isSuccess && (
-                <div className="text-green-400 text-sm text-center">✓ Activity triggered!</div>
-              )}
-            </div>
+              </CardContent>
+            </Card>
 
-            {/* Commission Simulator */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <h3 className="text-gold font-medium flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" />
-                Commission Simulator
-              </h3>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Select User</label>
-                <select
-                  value={commSimUserId}
-                  onChange={e => setCommSimUserId(e.target.value)}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                >
-                  <option value="">-- Select a user --</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id} className="bg-navy text-white">
-                      {u.email}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Amount (₹)</label>
-                <input
-                  type="number"
-                  value={commSimAmount}
-                  onChange={e => setCommSimAmount(e.target.value)}
-                  placeholder="e.g. 1000"
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                />
-              </div>
-              <button
-                onClick={() => {
-                  if (!commSimUserId || !commSimAmount) return;
-                  simulateCommission.mutate({ userId: commSimUserId, amount: BigInt(commSimAmount) });
-                }}
-                disabled={!commSimUserId || !commSimAmount || simulateCommission.isPending}
-                className="w-full bg-gold text-navy font-bold py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {simulateCommission.isPending ? (
-                  <div className="w-4 h-4 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
+            {/* All Bank Accounts */}
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base">All Bank Accounts</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {allBankAccounts.length === 0 ? (
+                  <p className="text-gold/40 text-sm text-center py-4">No bank accounts added yet.</p>
                 ) : (
-                  <TrendingUp className="w-4 h-4" />
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-gold/20">
+                          <TableHead className="text-gold/70">User ID</TableHead>
+                          <TableHead className="text-gold/70">Bank</TableHead>
+                          <TableHead className="text-gold/70">Account No.</TableHead>
+                          <TableHead className="text-gold/70">Fund Type</TableHead>
+                          <TableHead className="text-gold/70">Verified</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allBankAccounts.map((acc) => (
+                          <TableRow key={acc.id.toString()} className="border-gold/10 hover:bg-gold/5">
+                            <TableCell className="text-gold/60 text-xs font-mono">{acc.userId}</TableCell>
+                            <TableCell className="text-gold text-sm">{acc.bankName}</TableCell>
+                            <TableCell className="text-gold/80 text-sm font-mono">{acc.accountNumber}</TableCell>
+                            <TableCell>
+                              <Badge className="bg-gold/10 text-gold border-gold/20 text-xs capitalize">
+                                {acc.fundType}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {acc.isVerified ? (
+                                <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">Verified</Badge>
+                              ) : (
+                                <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-xs">Pending</Badge>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )}
-                Add Commission
-              </button>
-              {simulateCommission.isSuccess && (
-                <div className="text-green-400 text-sm text-center">✓ Commission added!</div>
-              )}
-            </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-            {/* Withdrawal Simulator */}
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <h3 className="text-gold font-medium flex items-center gap-2">
-                <ArrowDownCircle className="w-4 h-4" />
-                Withdrawal Simulator
-              </h3>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Select User</label>
-                <select
-                  value={wdSimUserId}
-                  onChange={e => setWdSimUserId(e.target.value)}
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
+          {/* ── WITHDRAWALS TAB ── */}
+          <TabsContent value="withdrawals" className="space-y-4">
+            <h2 className="text-gold font-semibold text-lg">Withdrawal Requests</h2>
+
+            {/* Simulate Withdrawal */}
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base">Simulate Withdrawal</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">User ID</Label>
+                    <Input
+                      value={withdrawalUserId}
+                      onChange={(e) => setWithdrawalUserId(e.target.value)}
+                      placeholder="User ID"
+                      className="navy-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Amount (₹)</Label>
+                    <Input
+                      type="number"
+                      value={withdrawalAmount}
+                      onChange={(e) => setWithdrawalAmount(e.target.value)}
+                      placeholder="Amount"
+                      className="navy-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Method</Label>
+                    <Select value={withdrawalMethod} onValueChange={(v) => setWithdrawalMethod(v as any)}>
+                      <SelectTrigger className="navy-input">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-navy-dark border-gold/20">
+                        <SelectItem value="upi" className="text-gold/90">UPI</SelectItem>
+                        <SelectItem value="bankAccount" className="text-gold/90">Bank Account</SelectItem>
+                        <SelectItem value="usdt" className="text-gold/90">USDT</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Method Value</Label>
+                    <Input
+                      value={withdrawalMethodValue}
+                      onChange={(e) => setWithdrawalMethodValue(e.target.value)}
+                      placeholder="UPI ID / Account / Address"
+                      className="navy-input"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleSimulateWithdrawal}
+                  disabled={!withdrawalUserId || !withdrawalAmount || !withdrawalMethodValue || simulateWithdrawalMutation.isPending}
+                  className="gold-btn"
                 >
-                  <option value="">-- Select a user --</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id} className="bg-navy text-white">
-                      {u.email}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-white/50 text-xs mb-1 block">Amount (₹)</label>
-                  <input
-                    type="number"
-                    value={wdSimAmount}
-                    onChange={e => setWdSimAmount(e.target.value)}
-                    placeholder="e.g. 2000"
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
+                  {simulateWithdrawalMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Simulate Withdrawal
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* All Withdrawals */}
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base">All Withdrawals</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {allWithdrawals.length === 0 ? (
+                  <p className="text-gold/40 text-sm text-center py-4">No withdrawal requests yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="border-gold/20">
+                          <TableHead className="text-gold/70">User</TableHead>
+                          <TableHead className="text-gold/70">Amount</TableHead>
+                          <TableHead className="text-gold/70">Method</TableHead>
+                          <TableHead className="text-gold/70">Status</TableHead>
+                          <TableHead className="text-gold/70">Date</TableHead>
+                          <TableHead className="text-gold/70">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {allWithdrawals.map((w, i) => (
+                          <TableRow key={i} className="border-gold/10 hover:bg-gold/5">
+                            <TableCell className="text-gold/80 text-sm">{w.userEmail}</TableCell>
+                            <TableCell className="text-gold text-sm font-semibold">₹{w.amount.toString()}</TableCell>
+                            <TableCell className="text-gold/60 text-xs">{formatMethod(w.method as any)}</TableCell>
+                            <TableCell>
+                              {w.status === ApprovalStatus.pending && (
+                                <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-xs">Pending</Badge>
+                              )}
+                              {w.status === ApprovalStatus.approved && (
+                                <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs">Approved</Badge>
+                              )}
+                              {w.status === ApprovalStatus.rejected && (
+                                <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-xs">Rejected</Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-gold/60 text-xs">{formatDate(w.timestamp)}</TableCell>
+                            <TableCell>
+                              {w.status === ApprovalStatus.pending && (
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => approveWithdrawalMutation.mutate({ userId: w.userId, withdrawalIndex: BigInt(w.index) })}
+                                    disabled={approveWithdrawalMutation.isPending}
+                                    className="text-green-400 hover:text-green-300 hover:bg-green-400/10 text-xs h-7 px-2"
+                                  >
+                                    <CheckCircle className="w-3 h-3 mr-1" />
+                                    Approve
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => rejectWithdrawalMutation.mutate({ userId: w.userId, withdrawalIndex: BigInt(w.index) })}
+                                    disabled={rejectWithdrawalMutation.isPending}
+                                    className="text-red-400 hover:text-red-300 hover:bg-red-400/10 text-xs h-7 px-2"
+                                  >
+                                    <XCircle className="w-3 h-3 mr-1" />
+                                    Reject
+                                  </Button>
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ── COMMISSION TAB ── */}
+          <TabsContent value="commission" className="space-y-4">
+            <h2 className="text-gold font-semibold text-lg">Commission Management</h2>
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base">Simulate Commission Credit</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">User ID</Label>
+                    <Input
+                      value={commissionUserId}
+                      onChange={(e) => setCommissionUserId(e.target.value)}
+                      placeholder="User ID"
+                      className="navy-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Amount (₹)</Label>
+                    <Input
+                      type="number"
+                      value={commissionAmount}
+                      onChange={(e) => setCommissionAmount(e.target.value)}
+                      placeholder="Amount"
+                      className="navy-input"
+                    />
+                  </div>
+                </div>
+                <Button
+                  onClick={handleSimulateCommission}
+                  disabled={!commissionUserId || !commissionAmount || simulateCommissionMutation.isPending}
+                  className="gold-btn"
+                >
+                  {simulateCommissionMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Credit Commission
+                </Button>
+                {simulateCommissionMutation.isSuccess && (
+                  <p className="text-green-400 text-sm flex items-center gap-1">
+                    <CheckCircle className="w-4 h-4" /> Commission credited successfully!
+                  </p>
+                )}
+                {simulateCommissionMutation.isError && (
+                  <p className="text-red-400 text-sm flex items-center gap-1">
+                    <AlertCircle className="w-4 h-4" />
+                    {(simulateCommissionMutation.error as Error)?.message || 'Failed to credit commission'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ── FUND ACTIVITY TAB ── */}
+          <TabsContent value="fund" className="space-y-4">
+            <h2 className="text-gold font-semibold text-lg">Fund Activity Simulator</h2>
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base">Trigger Fund Activity</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">User ID</Label>
+                    <Input
+                      value={fundUserId}
+                      onChange={(e) => setFundUserId(e.target.value)}
+                      placeholder="User ID"
+                      className="navy-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Amount (₹)</Label>
+                    <Input
+                      type="number"
+                      value={fundAmount}
+                      onChange={(e) => setFundAmount(e.target.value)}
+                      placeholder="Amount"
+                      className="navy-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Fund Type</Label>
+                    <Select value={fundType} onValueChange={(v) => setFundType(v as FundType)}>
+                      <SelectTrigger className="navy-input">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-navy-dark border-gold/20">
+                        {Object.values(FundType).map((ft) => (
+                          <SelectItem key={ft} value={ft} className="text-gold/90 capitalize">{ft}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-gold/80 text-sm">Transaction Type</Label>
+                    <Select value={fundTxType} onValueChange={(v) => setFundTxType(v as TransactionType)}>
+                      <SelectTrigger className="navy-input">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-navy-dark border-gold/20">
+                        <SelectItem value={TransactionType.credit} className="text-gold/90">Credit</SelectItem>
+                        <SelectItem value={TransactionType.debit} className="text-gold/90">Debit</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleTriggerFund}
+                  disabled={!fundUserId || !fundAmount || triggerFundMutation.isPending}
+                  className="gold-btn"
+                >
+                  {triggerFundMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Trigger Fund Activity
+                </Button>
+                {triggerFundMutation.isSuccess && (
+                  <p className="text-green-400 text-sm flex items-center gap-1">
+                    <CheckCircle className="w-4 h-4" /> Fund activity triggered!
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ── SETTINGS TAB ── */}
+          <TabsContent value="settings" className="space-y-4">
+            <h2 className="text-gold font-semibold text-lg">Settings</h2>
+            <Card className="border-gold/20 bg-navy-dark/60">
+              <CardHeader>
+                <CardTitle className="text-gold text-base">Support Links</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-1">
+                  <Label className="text-gold/80 text-sm">Telegram Link</Label>
+                  <Input
+                    value={telegramLink}
+                    onChange={(e) => setTelegramLink(e.target.value)}
+                    placeholder="https://t.me/..."
+                    className="navy-input"
                   />
                 </div>
-                <div>
-                  <label className="text-white/50 text-xs mb-1 block">Method</label>
-                  <select
-                    value={wdSimMethod}
-                    onChange={e => setWdSimMethod(e.target.value as 'upi' | 'usdt' | 'bankAccount')}
-                    className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                  >
-                    <option value="upi" className="bg-navy">UPI</option>
-                    <option value="usdt" className="bg-navy">USDT</option>
-                    <option value="bankAccount" className="bg-navy">Bank Account</option>
-                  </select>
+                <div className="space-y-1">
+                  <Label className="text-gold/80 text-sm">WhatsApp Link</Label>
+                  <Input
+                    value={whatsappLink}
+                    onChange={(e) => setWhatsappLink(e.target.value)}
+                    placeholder="https://wa.me/..."
+                    className="navy-input"
+                  />
                 </div>
-              </div>
-              <div>
-                <label className="text-white/50 text-xs mb-1 block">Method Value</label>
-                <input
-                  type="text"
-                  value={wdSimMethodValue}
-                  onChange={e => setWdSimMethodValue(e.target.value)}
-                  placeholder="UPI ID / USDT address / Account number"
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-                />
-              </div>
-              <button
-                onClick={() => {
-                  if (!wdSimUserId || !wdSimAmount) return;
-                  let method: WithdrawalMethod;
-                  if (wdSimMethod === 'upi') {
-                    method = { __kind__: 'upi', upi: wdSimMethodValue };
-                  } else if (wdSimMethod === 'usdt') {
-                    method = { __kind__: 'usdt', usdt: wdSimMethodValue };
-                  } else {
-                    method = { __kind__: 'bankAccount', bankAccount: wdSimMethodValue };
-                  }
-                  simulateWithdrawal.mutate({ userId: wdSimUserId, amount: BigInt(wdSimAmount), method });
-                }}
-                disabled={!wdSimUserId || !wdSimAmount || simulateWithdrawal.isPending}
-                className="w-full bg-gold text-navy font-bold py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {simulateWithdrawal.isPending ? (
-                  <div className="w-4 h-4 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
-                ) : (
-                  <ArrowDownCircle className="w-4 h-4" />
+                <Button
+                  onClick={handleUpdateSupport}
+                  disabled={updateSupportMutation.isPending}
+                  className="gold-btn"
+                >
+                  {updateSupportMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Update Support Links
+                </Button>
+                {supportSuccess && (
+                  <p className="text-green-400 text-sm flex items-center gap-1">
+                    <CheckCircle className="w-4 h-4" /> {supportSuccess}
+                  </p>
                 )}
-                Simulate Withdrawal
-              </button>
-              {simulateWithdrawal.isSuccess && (
-                <div className="text-green-400 text-sm text-center">✓ Withdrawal simulated!</div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── SUPPORT TAB ── */}
-        {activeTab === 'support' && (
-          <div className="space-y-5">
-            <h2 className="text-white font-semibold text-lg">Support Settings</h2>
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <div>
-                <label className="text-white/60 text-sm mb-1.5 block">Telegram Support Link</label>
-                <input
-                  type="url"
-                  value={telegramLink}
-                  onChange={e => setTelegramLink(e.target.value)}
-                  placeholder="https://t.me/..."
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold/60"
-                />
-              </div>
-              <div>
-                <label className="text-white/60 text-sm mb-1.5 block">WhatsApp Support Link</label>
-                <input
-                  type="url"
-                  value={whatsappLink}
-                  onChange={e => setWhatsappLink(e.target.value)}
-                  placeholder="https://wa.me/..."
-                  className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-gold/60"
-                />
-              </div>
-              <button
-                onClick={() => updateSupport.mutate({ telegramLink, whatsappLink })}
-                disabled={updateSupport.isPending}
-                className="w-full bg-gold text-navy font-bold py-2.5 rounded-lg hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {updateSupport.isPending ? (
-                  <div className="w-4 h-4 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
-                ) : (
-                  <Settings className="w-4 h-4" />
+                {updateSupportMutation.isError && (
+                  <p className="text-red-400 text-sm flex items-center gap-1">
+                    <AlertCircle className="w-4 h-4" />
+                    {(updateSupportMutation.error as Error)?.message || 'Failed to update links'}
+                  </p>
                 )}
-                Update Support Links
-              </button>
-              {updateSupport.isSuccess && (
-                <div className="text-green-400 text-sm text-center">✓ Links updated!</div>
-              )}
-            </div>
-          </div>
-        )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
-    </div>
-  );
-}
 
-// ── Sub-component to avoid DOM-based getElementById anti-pattern ──────────────
-function ManualAssignForm({
-  users,
-  assignCode,
-}: {
-  users: { id: string; email: string }[];
-  assignCode: ReturnType<typeof useAssignActivationCode>;
-}) {
-  const [manualUserId, setManualUserId] = useState('');
-  const [manualCode, setManualCode] = useState('');
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="text-white/50 text-xs mb-1 block">User</label>
-          <select
-            value={manualUserId}
-            onChange={e => setManualUserId(e.target.value)}
-            className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
+      {/* Footer */}
+      <footer className="border-t border-gold/10 mt-12 py-4 text-center">
+        <p className="text-gold/20 text-xs">
+          © {new Date().getFullYear()} Kuber Panel · Built with ❤️ using{' '}
+          <a
+            href={`https://caffeine.ai/?utm_source=Caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-gold/40"
           >
-            <option value="">-- Select --</option>
-            {users.map(u => (
-              <option key={u.id} value={u.id} className="bg-navy text-white">
-                {u.email}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="text-white/50 text-xs mb-1 block">Code</label>
-          <input
-            type="text"
-            value={manualCode}
-            onChange={e => setManualCode(e.target.value)}
-            placeholder="Activation code"
-            className="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-gold/60"
-          />
-        </div>
-      </div>
-      <button
-        onClick={() => {
-          if (manualUserId && manualCode) {
-            assignCode.mutate({ userId: manualUserId, code: manualCode });
-            setManualCode('');
-          }
-        }}
-        disabled={!manualUserId || !manualCode || assignCode.isPending}
-        className="w-full bg-white/10 border border-white/20 text-white font-medium py-2 rounded-lg hover:bg-white/20 transition-colors disabled:opacity-50 text-sm"
-      >
-        Assign Code
-      </button>
+            caffeine.ai
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

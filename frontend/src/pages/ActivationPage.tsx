@@ -1,125 +1,173 @@
 import React, { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Key, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
-import { useActivateWithCode } from '../hooks/useQueries';
+import { Key, AlertCircle, Loader2, CheckCircle, MessageCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useActivateWithCode, useGetSupportLinks } from '../hooks/useQueries';
 
 export default function ActivationPage() {
   const navigate = useNavigate();
   const [code, setCode] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
 
-  const userId = localStorage.getItem('kuber_user_id') || '';
+  const userId = localStorage.getItem('userId') ?? '';
   const activateMutation = useActivateWithCode();
+  const { data: supportLinks } = useGetSupportLinks();
+  const telegramLink = supportLinks?.[0] || 'https://t.me/kuberpanelgroup';
 
   const handleActivate = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    if (!code.trim()) {
-      setError('Please enter your activation code.');
+    if (!code.trim()) return;
+    if (!userId) {
+      navigate({ to: '/login' });
       return;
     }
     try {
       await activateMutation.mutateAsync({ userId, code: code.trim() });
-      setSuccess(true);
-      setTimeout(() => navigate({ to: '/dashboard' }), 2000);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('Invalid activation code')) {
-        setError('Invalid activation code. Please check and try again.');
-      } else if (msg.includes('No activation code assigned')) {
-        setError('No activation code has been assigned to your account. Please contact the administrator.');
-      } else {
-        setError(msg);
-      }
+      setSuccessMsg('Account activated successfully! Redirecting...');
+      setTimeout(() => navigate({ to: '/dashboard' }), 1500);
+    } catch {
+      // error shown via mutation state
     }
   };
 
+  const rawError = (activateMutation.error as Error)?.message ?? '';
+
+  const errorMessage = activateMutation.isError
+    ? rawError.includes('already been used')
+      ? 'This activation code has already been used. Please contact the administrator for a new code.'
+      : rawError.includes('not found') || rawError.includes('not found')
+      ? 'Activation code not found. Please check the code and try again.'
+      : rawError.includes('not associated')
+      ? 'Your account is not linked. Please log in again.'
+      : rawError.includes('Unauthorized')
+      ? 'Session expired. Please log in again.'
+      : 'Invalid activation code. Please check the code or contact your administrator.'
+    : null;
+
+  const isAlreadyUsed = rawError.includes('already been used');
+
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center bg-navy px-4 py-8"
+      className="min-h-screen flex items-center justify-center px-4"
       style={{
         backgroundImage: 'url(/assets/generated/splash-bg.dim_1080x1920.png)',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
     >
-      <div className="absolute inset-0 bg-navy/80" />
-
-      <div className="relative z-10 w-full max-w-sm">
-        {/* Back button */}
-        <button
-          onClick={() => navigate({ to: '/login' })}
-          className="flex items-center gap-2 text-white/50 hover:text-white/80 transition-colors mb-6 text-sm"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Login
-        </button>
-
+      <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-20 h-20 rounded-2xl bg-gold/20 border border-gold/30 flex items-center justify-center mb-4">
-            <Key className="w-10 h-10 text-gold" />
-          </div>
-          <h1 className="text-2xl font-bold text-gold">Activate Account</h1>
-          <p className="text-white/50 text-sm mt-2 text-center">
-            Enter the activation code provided by your administrator
-          </p>
+        <div className="text-center mb-8">
+          <img
+            src="/assets/generated/kuber-logo.dim_512x512.png"
+            alt="Kuber Panel"
+            className="w-20 h-20 mx-auto rounded-full border-2 border-gold/40 shadow-lg mb-4"
+          />
+          <h1 className="text-gold text-2xl font-bold tracking-wide">Kuber Panel</h1>
+          <p className="text-gold/60 text-sm mt-1">Account Activation</p>
         </div>
 
-        {success ? (
-          <div className="bg-green-500/20 border border-green-500/40 rounded-2xl p-6 text-center">
-            <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-3" />
-            <h2 className="text-green-400 font-bold text-lg">Account Activated!</h2>
-            <p className="text-white/60 text-sm mt-2">Redirecting to dashboard...</p>
-          </div>
-        ) : (
-          <form onSubmit={handleActivate} className="space-y-4">
-            <div>
-              <label className="block text-white/70 text-sm mb-1.5 font-medium">Activation Code</label>
-              <input
-                type="text"
-                value={code}
-                onChange={e => setCode(e.target.value)}
-                placeholder="e.g. KP-ABC123-XYZ456"
-                className="w-full bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-white placeholder-white/30 focus:outline-none focus:border-gold/60 focus:bg-white/15 transition-all font-mono tracking-wider"
-              />
+        {/* Card */}
+        <div className="kuber-card p-6 space-y-6">
+          <div className="text-center">
+            <div className="w-12 h-12 rounded-full bg-gold/10 border border-gold/30 flex items-center justify-center mx-auto mb-3">
+              <Key className="w-6 h-6 text-gold" />
             </div>
+            <h2 className="text-gold font-semibold text-lg">Enter Activation Code</h2>
+            <p className="text-gold/50 text-sm mt-1">
+              Contact your administrator to get your activation code.
+            </p>
+          </div>
 
-            {error && (
-              <div className="bg-red-500/20 border border-red-500/40 rounded-xl px-4 py-3 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                <span className="text-red-300 text-sm">{error}</span>
+          {successMsg ? (
+            <div className="flex items-center gap-3 bg-green-500/10 border border-green-500/30 rounded-lg px-4 py-3">
+              <CheckCircle className="w-5 h-5 text-green-400 shrink-0" />
+              <p className="text-green-400 text-sm">{successMsg}</p>
+            </div>
+          ) : (
+            <form onSubmit={handleActivate} className="space-y-4">
+              <div className="space-y-1">
+                <Label className="text-gold/80 text-sm">Activation Code</Label>
+                <Input
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    // Reset error when user types a new code
+                    if (activateMutation.isError) activateMutation.reset();
+                  }}
+                  placeholder="Enter your activation code"
+                  className="navy-input text-center tracking-widest font-mono text-lg"
+                  autoComplete="off"
+                  disabled={activateMutation.isPending}
+                />
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={activateMutation.isPending}
-              className="w-full bg-gold text-navy font-bold py-3.5 rounded-xl hover:bg-gold/90 transition-colors disabled:opacity-60 flex items-center justify-center gap-2 text-base"
-            >
-              {activateMutation.isPending ? (
-                <div className="w-5 h-5 border-2 border-navy/40 border-t-navy rounded-full animate-spin" />
-              ) : (
-                <Key className="w-5 h-5" />
+              {errorMessage && (
+                <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-3">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="text-red-400 text-sm">{errorMessage}</p>
+                    {isAlreadyUsed && (
+                      <a
+                        href={telegramLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-gold/70 hover:text-gold text-xs underline transition-colors"
+                      >
+                        <MessageCircle className="w-3 h-3" />
+                        Contact Administrator on Telegram
+                      </a>
+                    )}
+                  </div>
+                </div>
               )}
-              {activateMutation.isPending ? 'Activating...' : 'Activate Account'}
-            </button>
-          </form>
-        )}
 
-        {/* Contact admin link */}
-        <div className="mt-6 text-center">
-          <p className="text-white/30 text-xs mb-2">Don't have an activation code?</p>
+              <Button
+                type="submit"
+                disabled={!code.trim() || activateMutation.isPending}
+                className="gold-btn w-full"
+              >
+                {activateMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Activating...
+                  </>
+                ) : (
+                  'Activate Account'
+                )}
+              </Button>
+            </form>
+          )}
+
+          {/* Contact Admin */}
+          <div className="border-t border-gold/10 pt-4 text-center">
+            <p className="text-gold/40 text-xs mb-2">Don't have an activation code?</p>
+            <a
+              href={telegramLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-gold/70 hover:text-gold text-sm transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              Contact Administrator on Telegram
+            </a>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <p className="text-center text-gold/20 text-xs mt-6">
+          © {new Date().getFullYear()} Kuber Panel · Built with ❤️ using{' '}
           <a
-            href="https://t.me/kuberpanelgroup"
+            href={`https://caffeine.ai/?utm_source=Caffeine-footer&utm_medium=referral&utm_content=${encodeURIComponent(window.location.hostname)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-gold text-sm hover:text-gold/80 transition-colors underline underline-offset-2"
+            className="underline hover:text-gold/40"
           >
-            Contact Administrator on Telegram
+            caffeine.ai
           </a>
-        </div>
+        </p>
       </div>
     </div>
   );

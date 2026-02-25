@@ -51,13 +51,19 @@ export const Withdrawal = IDL.Record({
 export const UserView = IDL.Record({
   'id' : UserId,
   'commissionBalance' : IDL.Nat,
+  'isActive' : IDL.Bool,
   'email' : IDL.Text,
   'withdrawals' : IDL.Vec(Withdrawal),
-  'activationCode' : IDL.Opt(IDL.Text),
+  'registrationTime' : Time,
 });
 export const UserProfile = IDL.Record({
   'displayName' : IDL.Text,
   'email' : IDL.Text,
+});
+export const ActivationCode = IDL.Record({
+  'code' : IDL.Text,
+  'createdAt' : Time,
+  'isUsed' : IDL.Bool,
 });
 export const ApprovalStatus = IDL.Variant({
   'pending' : IDL.Null,
@@ -83,9 +89,9 @@ export const idlService = IDL.Service({
       [],
     ),
   'approveWithdrawal' : IDL.Func([UserId, IDL.Nat], [], []),
-  'assignActivationCode' : IDL.Func([UserId, IDL.Text], [], []),
   'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
   'deactivateUser' : IDL.Func([UserId], [], []),
+  'generateActivationCode' : IDL.Func([], [IDL.Text], []),
   'getAllBankAccounts' : IDL.Func([], [IDL.Vec(BankAccount)], []),
   'getAllUsers' : IDL.Func([], [IDL.Vec(UserView)], []),
   'getBankAccountsForUser' : IDL.Func([UserId], [IDL.Vec(BankAccount)], []),
@@ -104,6 +110,7 @@ export const idlService = IDL.Service({
   'handleWithdrawal' : IDL.Func([UserId, IDL.Nat, WithdrawalMethod], [], []),
   'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
   'isCallerApproved' : IDL.Func([], [IDL.Bool], ['query']),
+  'listActivationCodes' : IDL.Func([], [IDL.Vec(ActivationCode)], ['query']),
   'listApprovals' : IDL.Func([], [IDL.Vec(UserApprovalInfo)], ['query']),
   'loginUser' : IDL.Func([IDL.Text, IDL.Text], [IDL.Text], []),
   'registerUser' : IDL.Func([IDL.Text, IDL.Text], [], []),
@@ -169,13 +176,19 @@ export const idlFactory = ({ IDL }) => {
   const UserView = IDL.Record({
     'id' : UserId,
     'commissionBalance' : IDL.Nat,
+    'isActive' : IDL.Bool,
     'email' : IDL.Text,
     'withdrawals' : IDL.Vec(Withdrawal),
-    'activationCode' : IDL.Opt(IDL.Text),
+    'registrationTime' : Time,
   });
   const UserProfile = IDL.Record({
     'displayName' : IDL.Text,
     'email' : IDL.Text,
+  });
+  const ActivationCode = IDL.Record({
+    'code' : IDL.Text,
+    'createdAt' : Time,
+    'isUsed' : IDL.Bool,
   });
   const ApprovalStatus = IDL.Variant({
     'pending' : IDL.Null,
@@ -201,9 +214,9 @@ export const idlFactory = ({ IDL }) => {
         [],
       ),
     'approveWithdrawal' : IDL.Func([UserId, IDL.Nat], [], []),
-    'assignActivationCode' : IDL.Func([UserId, IDL.Text], [], []),
     'assignCallerUserRole' : IDL.Func([IDL.Principal, UserRole], [], []),
     'deactivateUser' : IDL.Func([UserId], [], []),
+    'generateActivationCode' : IDL.Func([], [IDL.Text], []),
     'getAllBankAccounts' : IDL.Func([], [IDL.Vec(BankAccount)], []),
     'getAllUsers' : IDL.Func([], [IDL.Vec(UserView)], []),
     'getBankAccountsForUser' : IDL.Func([UserId], [IDL.Vec(BankAccount)], []),
@@ -222,6 +235,7 @@ export const idlFactory = ({ IDL }) => {
     'handleWithdrawal' : IDL.Func([UserId, IDL.Nat, WithdrawalMethod], [], []),
     'isCallerAdmin' : IDL.Func([], [IDL.Bool], ['query']),
     'isCallerApproved' : IDL.Func([], [IDL.Bool], ['query']),
+    'listActivationCodes' : IDL.Func([], [IDL.Vec(ActivationCode)], ['query']),
     'listApprovals' : IDL.Func([], [IDL.Vec(UserApprovalInfo)], ['query']),
     'loginUser' : IDL.Func([IDL.Text, IDL.Text], [IDL.Text], []),
     'registerUser' : IDL.Func([IDL.Text, IDL.Text], [], []),

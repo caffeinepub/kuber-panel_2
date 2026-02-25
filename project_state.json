@@ -1,13 +1,14 @@
 {
   "schemaVersion": "1.0.0",
-  "projectStateVersion": 5,
+  "projectStateVersion": 9,
   "summary": "Kuber Panel - A financial/investment panel app with logo splash screen, user registration/login (Gmail+password), admin panel (teamofindia97@gmail.com/Admin@123), and 11 dashboard box-style options. Features: real-time live fund activity (like video reference), real-time commission auto-calculated based on fund type, admin-generated activation codes (with dedicated option in admin panel), contact administrator link on login page, all users visible in admin panel, and admin can change funding options/commission rates.",
   "architectural_notes": [
     "Admin credentials: teamofindia97@gmail.com / Admin@123 (hardcoded or stored securely)",
     "Telegram group link: https://t.me/kuberpanelgroup",
     "Activation gate: all dashboard options locked until admin activates user",
     "AI-simulated fund activity and commission shown in admin panel for demo purposes only",
-    "Live fund activity and commission should auto-update in real-time (polling or push); commission calculated based on user's active fund type percentage"
+    "Live fund activity and commission should auto-update in real-time (polling or push); commission calculated based on user's active fund type percentage",
+    "Activation codes: each code is unique, single-use only — once used by any user it becomes invalid and cannot be reused by another user; admin can generate codes at any time independently of user assignment"
   ],
   "known_issues": [],
   "isFixRequest": false,
@@ -179,6 +180,38 @@
         "REQ-22"
       ],
       "version": 1
+    },
+    {
+      "id": "feature-ensure-that-every-newly-registered-user-is-immediately-visible-in-the-admin-dashboard-s-user-management-section-the-admin-must-be-able-to-see-all-registered-users-including-those-who-just-signed-up-on-the-admin-panel-without-requiring-a-page-reload-beyond-the-normal-data-fetch-each-user-entry-must-display-their-email-registration-date-time-and-current-activation-status-inactive-active",
+      "title": "Ensure that every newly registered user is immediately visible in the Admin Dashboard's User Management section. The admin must be able to see all registered users (including those who just signed up) on the admin panel without requiring a page reload beyond the normal data fetch. Each user entry must display their email, registration date/time, and current activation status (inactive/active).",
+      "reqIds": [
+        "REQ-23"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-in-the-admin-dashboard-the-generate-activation-codes-section-must-allow-the-admin-to-manually-generate-a-unique-activation-code-at-any-time-optionally-assign-it-to-a-specific-user-from-a-dropdown-of-all-registered-users-and-view-a-full-list-of-all-generated-codes-with-their-assigned-user-and-used-unused-status-the-activation-code-generation-must-be-a-purely-manual-admin-action-no-automatic-code-generation-should-occur",
+      "title": "In the Admin Dashboard, the 'Generate Activation Codes' section must allow the admin to manually generate a unique activation code at any time, optionally assign it to a specific user from a dropdown of all registered users, and view a full list of all generated codes with their assigned user and used/unused status. The activation code generation must be a purely manual admin action — no automatic code generation should occur.",
+      "reqIds": [
+        "REQ-24"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-every-activation-code-must-be-strictly-single-use-once-a-user-successfully-activates-their-account-using-a-code-that-code-must-be-permanently-marked-as-used-in-the-backend-any-subsequent-attempt-to-use-the-same-code-by-the-same-user-or-any-other-user-must-be-rejected-with-an-error-message",
+      "title": "Every activation code must be strictly single-use. Once a user successfully activates their account using a code, that code must be permanently marked as 'used' in the backend. Any subsequent attempt to use the same code — by the same user or any other user — must be rejected with an error message.",
+      "reqIds": [
+        "REQ-26"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-update-the-admin-dashboard-generate-activation-codes-section-ui-so-that-the-generate-code-button-works-independently-it-generates-a-new-unique-code-immediately-without-requiring-a-user-to-be-selected-first-the-admin-may-optionally-assign-the-code-to-a-user-after-generation-the-codes-list-must-show-each-code-s-current-status-used-unused-and-the-assigned-user-if-any",
+      "title": "Update the Admin Dashboard 'Generate Activation Codes' section UI so that the 'Generate Code' button works independently — it generates a new unique code immediately without requiring a user to be selected first. The admin may optionally assign the code to a user after generation. The codes list must show each code's current status (used/unused) and the assigned user (if any).",
+      "reqIds": [
+        "REQ-27"
+      ],
+      "version": 1
     }
   ],
   "new_feature_requests": [
@@ -302,6 +335,14 @@
       "id": "AR-24",
       "summary": "Admin can change/update funding options and commission rates for users from admin panel",
       "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-25",
+      "summary": "Each activation code generated by the admin must be globally unique (e.g., UUID or random alphanumeric string). The admin must be able to generate a new activation code at any time from the Admin Dashboard — independently of whether any user is assigned or not — without any user action or trigger required.",
+      "reqIds": [
+        "REQ-25"
+      ],
       "status": "pending"
     }
   ],

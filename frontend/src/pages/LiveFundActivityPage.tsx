@@ -83,23 +83,23 @@ function TransactionRow({ entry, isNew }: TransactionRowProps) {
 export default function LiveFundActivityPage() {
   const navigate = useNavigate();
   const { data: activities = [], isLoading } = useGetFundActivity();
-  const [newIds, setNewIds] = useState<Set<string>>(new Set());
-  const prevIdsRef = useRef<Set<string>>(new Set());
+  const [newIds, setNewIds] = useState<Set<string>>(new Set<string>());
+  const prevIdsRef = useRef<Set<string>>(new Set<string>());
   const [isLive, setIsLive] = useState(true);
 
   // Detect new entries
   useEffect(() => {
-    const currentIds = new Set(activities.map(a => a.id));
+    const currentIds = new Set<string>(activities.map((a) => a.id));
     const added = new Set<string>();
-    currentIds.forEach(id => {
+    currentIds.forEach((id: string) => {
       if (!prevIdsRef.current.has(id)) added.add(id);
     });
     if (added.size > 0) {
-      setNewIds(prev => new Set([...prev, ...added]));
+      setNewIds((prev) => new Set<string>([...prev, ...added]));
       setTimeout(() => {
-        setNewIds(prev => {
-          const next = new Set(prev);
-          added.forEach(id => next.delete(id));
+        setNewIds((prev) => {
+          const next = new Set<string>(prev);
+          added.forEach((id: string) => next.delete(id));
           return next;
         });
       }, 2000);
@@ -109,7 +109,7 @@ export default function LiveFundActivityPage() {
 
   // Pulse live indicator
   useEffect(() => {
-    const interval = setInterval(() => setIsLive(v => !v), 1000);
+    const interval = setInterval(() => setIsLive((v) => !v), 1000);
     return () => clearInterval(interval);
   }, []);
 
@@ -160,7 +160,7 @@ export default function LiveFundActivityPage() {
             <p className="text-white/25 text-sm mt-1">Transactions will appear here in real-time</p>
           </div>
         ) : (
-          activities.map(entry => (
+          activities.map((entry) => (
             <TransactionRow
               key={entry.id}
               entry={entry}

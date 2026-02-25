@@ -1,134 +1,51 @@
 {
   "kind": "implementation_plan",
   "version": "1.0",
-  "title": "Real-time Fund Activity, Commission Calculation, Admin Activation Codes, Login Contact Link & Admin Enhancements",
+  "title": "Activation Code: Unique per Use, Admin-Generated Anytime, Single-Use Only",
   "requirements": [
     {
-      "id": "REQ-17",
-      "summary": "Upgrade Live Fund Activity screen to display animated, auto-updating real-time transaction feed with polling every 3–5 seconds",
+      "id": "REQ-26",
+      "summary": "Enforce single-use activation codes with clear error messages and status tracking",
       "acceptanceCriteria": [
-        "Live Fund Activity page polls backend every 3–5 seconds and displays new entries without manual refresh.",
-        "Each transaction entry shows fund type, amount with color (green=credit, red=debit), label, and timestamp.",
-        "New entries animate in from the top of the feed.",
-        "A pulsing 'LIVE' indicator is shown at the top of the activity feed.",
-        "Admin-triggered simulator entries appear in the feed within 5 seconds of being created."
+        "After a code is used successfully to activate an account, its status is set to 'used' in the backend.",
+        "If a second user (or any user) attempts to enter the same already-used code on the Activation screen, the backend rejects it and returns an error.",
+        "The frontend Activation screen displays a clear error message such as 'This activation code has already been used. Please contact the administrator.'",
+        "The Admin Dashboard's activation code list shows each code's status as 'used' or 'unused' correctly after a code is consumed.",
+        "A code that has never been used remains valid and can be claimed by any user it is assigned to (or any user if unassigned)."
       ],
       "file_operations": [
-        {
-          "path": "frontend/src/hooks/useQueries.ts",
-          "operation": "modify",
-          "description": "Add useGetFundActivity query hook that fetches fund activity transactions with refetchInterval set to 4000ms (4 seconds) for auto-polling. Include userId parameter and proper enabled guards."
-        },
-        {
-          "path": "frontend/src/pages/LiveFundActivityPage.tsx",
-          "operation": "modify",
-          "description": "Replace static placeholder with real-time feed: add pulsing LIVE indicator badge at top, integrate useGetFundActivity hook with auto-refresh, display transaction entries with fund type badge, colored amounts (green for credit, red for debit), transaction type label, and formatted timestamp. Add slide-in animation for new entries from top using Tailwind animation classes. Show empty state when no transactions exist."
-        }
-      ]
-    },
-    {
-      "id": "REQ-18",
-      "summary": "Upgrade My Commission screen to display real-time auto-updating commission balance and history with polling every 3–5 seconds",
-      "acceptanceCriteria": [
-        "My Commission page polls backend every 3–5 seconds and displays updated total balance without manual refresh.",
-        "Commission credits are calculated based on the user's active fund type rate (Gaming=15%, Stock=30%, Political=30%, Mixed=25%).",
-        "Commission history list updates in real-time showing newly added credit entries.",
-        "The commission rate shown on screen reflects the active fund type's configured percentage."
-      ],
-      "file_operations": [
-        {
-          "path": "frontend/src/hooks/useQueries.ts",
-          "operation": "modify",
-          "description": "Update useGetCommissionBalance to include refetchInterval: 4000 for auto-polling. Add useGetCommissionHistory query hook with refetchInterval: 4000 to fetch commission credit entries with timestamps and amounts. Add useGetUserActiveFundType query hook to fetch the user's currently active fund type for rate display."
-        },
-        {
-          "path": "frontend/src/pages/MyCommissionPage.tsx",
-          "operation": "modify",
-          "description": "Replace static commission rate section with dynamic rate fetched from useGetUserActiveFundType hook. Integrate useGetCommissionBalance with auto-refresh. Add useGetCommissionHistory hook and display commission history entries in reverse chronological order showing amount, fund type, timestamp, and rate percentage. Update UI to reflect real-time balance changes without page refresh."
-        }
-      ]
-    },
-    {
-      "id": "REQ-19",
-      "summary": "Add dedicated 'Generate Activation Codes' section to Admin Dashboard for code generation, user assignment, and status tracking",
-      "acceptanceCriteria": [
-        "Admin Dashboard has a dedicated 'Activation Codes' tab/section.",
-        "Admin can generate a unique activation code and assign it to a selected user.",
-        "A list of all generated codes with user assignment and used/unused status is displayed.",
-        "When a user submits a valid code on the Activation screen, the backend marks it as used and activates the user's account.",
-        "Invalid or already-used codes are rejected with an appropriate error message."
-      ],
-      "file_operations": [
-        {
-          "path": "frontend/src/hooks/useQueries.ts",
-          "operation": "modify",
-          "description": "Add useGenerateActivationCode mutation hook that calls backend assignActivationCode. Add useGetAllActivationCodes query hook to fetch all generated codes with user assignment and used/unused status. Add useActivateWithCode mutation hook wrapping backend activateWithCode for user activation via code submission."
-        },
-        {
-          "path": "frontend/src/pages/AdminDashboard.tsx",
-          "operation": "modify",
-          "description": "Add new 'Activation Codes' tab to the admin dashboard tabs. In the tab content, create a section with: (1) form to generate a code and assign it to a selected user from dropdown populated by useGetAllUsers, (2) table/list displaying all generated codes with columns for code, assigned user email, status (used/unused), and generation timestamp. Wire useGenerateActivationCode mutation to the form submit. Use useGetAllActivationCodes query to populate the codes list."
-        },
         {
           "path": "frontend/src/pages/ActivationPage.tsx",
           "operation": "modify",
-          "description": "Update activation form to use useActivateWithCode mutation instead of direct activateUser call. Handle error responses for invalid or already-used codes and display appropriate error messages to the user. On success, mark account as activated and redirect to dashboard."
-        }
-      ]
-    },
-    {
-      "id": "REQ-20",
-      "summary": "Add 'Contact Administrator' button/link on Login page linking to https://t.me/kuberpanelgroup",
-      "acceptanceCriteria": [
-        "A 'Contact Administrator' button or link is visible on the Login page below the login form.",
-        "Clicking it opens https://t.me/kuberpanelgroup in a new browser tab.",
-        "The link is styled consistently with the dark gold/navy theme."
-      ],
-      "file_operations": [
-        {
-          "path": "frontend/src/pages/LoginPage.tsx",
-          "operation": "modify",
-          "description": "Add 'Contact Administrator' button below the login form and above the register link. Style it as a secondary button using gold-btn or navy-btn classes from index.css. Set href to https://t.me/kuberpanelgroup with target=\"_blank\" and rel=\"noopener noreferrer\" to open in new tab."
-        }
-      ]
-    },
-    {
-      "id": "REQ-21",
-      "summary": "Ensure Admin Dashboard User Management displays ALL registered users in full paginated or scrollable list with complete details and action buttons",
-      "acceptanceCriteria": [
-        "Admin User Management tab shows all registered users in a scrollable/paginated list.",
-        "Each user row shows: email, registration date, activation status, and action buttons.",
-        "No users are hidden or filtered out by default.",
-        "List updates after any activate/deactivate action without requiring a full page reload."
-      ],
-      "file_operations": [
-        {
-          "path": "frontend/src/pages/AdminDashboard.tsx",
-          "operation": "modify",
-          "description": "Update User Management tab to fetch all users via useGetAllUsers query. Display users in a scrollable table/list (or paginated if count exceeds reasonable limit). Each row must show: email, registration timestamp formatted as date, activation status badge, and action buttons (Activate/Deactivate, Assign Code). Ensure no client-side filtering excludes any users. Wire activate/deactivate buttons to useActivateUser and useDeactivateUser mutations with automatic query invalidation on success to refresh the list without page reload."
-        }
-      ]
-    },
-    {
-      "id": "REQ-22",
-      "summary": "Add 'Update Commission Rates' section in Admin Dashboard to update fund type commission percentages and user-specific active fund type",
-      "acceptanceCriteria": [
-        "Admin Dashboard has a section to update commission rates for each fund type.",
-        "Updated rates are persisted in the backend.",
-        "My Commission screen reflects the currently active fund type's configured rate for the user.",
-        "Admin can change the active fund type for a user's commission calculation.",
-        "Commission calculations for new credits use the updated rates."
-      ],
-      "file_operations": [
-        {
-          "path": "frontend/src/hooks/useQueries.ts",
-          "operation": "modify",
-          "description": "Add useUpdateCommissionRates mutation hook to call backend capability for updating fund type rates. Add useGetCommissionRates query hook to fetch current configured rates for all fund types. Add useSetUserFundType mutation hook to assign a specific fund type to a user for their commission calculation."
+          "description": "Update the activation page to handle and display specific error messages when a code has already been used. Add error handling for the 'code already used' scenario with a clear user-facing message such as 'This activation code has already been used. Please contact the administrator.' Ensure the error state is displayed prominently and the user is not left in a confused state."
         },
         {
           "path": "frontend/src/pages/AdminDashboard.tsx",
           "operation": "modify",
-          "description": "Add new 'Commission Rates' tab or section to Admin Dashboard. Display a form showing current rates for Gaming, Stock, Political, and Mixed fund types fetched via useGetCommissionRates. Provide input fields to update each rate percentage. Wire form submit to useUpdateCommissionRates mutation. Below rates section, add a user selector and fund type dropdown to assign a specific active fund type to a user via useSetUserFundType mutation. Invalidate relevant queries on success."
+          "description": "Update the activation codes list display in the Admin Dashboard to show each code's status ('used' or 'unused') visually distinct. Add a status badge or indicator column that clearly differentiates used codes from unused codes. Ensure the list refreshes after a code is generated or used so admins see current status in real-time."
+        }
+      ]
+    },
+    {
+      "id": "REQ-27",
+      "summary": "Update Admin Dashboard UI to generate activation codes independently without requiring user selection",
+      "acceptanceCriteria": [
+        "The 'Generate Code' button is always enabled and does not require a user to be selected.",
+        "On clicking 'Generate Code', a new unique code is immediately generated and shown to the admin.",
+        "The admin can optionally assign the generated code to a specific user via a dropdown.",
+        "The codes list refreshes after generation, showing the new code with status 'unused' and optional assigned user.",
+        "Codes with status 'used' are visually distinct from 'unused' codes in the list."
+      ],
+      "file_operations": [
+        {
+          "path": "frontend/src/pages/AdminDashboard.tsx",
+          "operation": "modify",
+          "description": "Modify the 'Generate Activation Codes' section UI so the 'Generate Code' button works independently without requiring a user to be selected first. Remove any UI dependencies that tie code generation to user selection. Update the button click handler to immediately call the backend generateActivationCode() function and display the generated code to the admin. Add an optional user assignment dropdown that appears after code generation, allowing the admin to optionally assign the code to a specific user. Ensure the codes list refreshes automatically after generation to show the new code with 'unused' status. Make sure 'used' codes are visually distinct (e.g., different color, strikethrough, or badge) from 'unused' codes in the list."
+        },
+        {
+          "path": "frontend/src/hooks/useQueries.ts",
+          "operation": "modify",
+          "description": "Add or update React Query hooks for generating activation codes (useGenerateActivationCode mutation) and listing activation codes (useListActivationCodes query). Ensure the mutation invalidates the codes list query on success so the UI refreshes automatically. The hooks should call the backend methods generateActivationCode() and listActivationCodes() respectively."
         }
       ]
     }

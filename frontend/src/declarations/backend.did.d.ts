@@ -10,6 +10,11 @@ import type { ActorMethod } from '@icp-sdk/core/agent';
 import type { IDL } from '@icp-sdk/core/candid';
 import type { Principal } from '@icp-sdk/core/principal';
 
+export interface ActivationCode {
+  'code' : string,
+  'createdAt' : Time,
+  'isUsed' : boolean,
+}
 export type ApprovalStatus = { 'pending' : null } |
   { 'approved' : null } |
   { 'rejected' : null };
@@ -43,9 +48,10 @@ export type UserRole = { 'admin' : null } |
 export interface UserView {
   'id' : UserId,
   'commissionBalance' : bigint,
+  'isActive' : boolean,
   'email' : string,
   'withdrawals' : Array<Withdrawal>,
-  'activationCode' : [] | [string],
+  'registrationTime' : Time,
 }
 export interface Withdrawal {
   'status' : { 'pending' : null } |
@@ -68,9 +74,9 @@ export interface _SERVICE {
     undefined
   >,
   'approveWithdrawal' : ActorMethod<[UserId, bigint], undefined>,
-  'assignActivationCode' : ActorMethod<[UserId, string], undefined>,
   'assignCallerUserRole' : ActorMethod<[Principal, UserRole], undefined>,
   'deactivateUser' : ActorMethod<[UserId], undefined>,
+  'generateActivationCode' : ActorMethod<[], string>,
   'getAllBankAccounts' : ActorMethod<[], Array<BankAccount>>,
   'getAllUsers' : ActorMethod<[], Array<UserView>>,
   'getBankAccountsForUser' : ActorMethod<[UserId], Array<BankAccount>>,
@@ -88,6 +94,7 @@ export interface _SERVICE {
   >,
   'isCallerAdmin' : ActorMethod<[], boolean>,
   'isCallerApproved' : ActorMethod<[], boolean>,
+  'listActivationCodes' : ActorMethod<[], Array<ActivationCode>>,
   'listApprovals' : ActorMethod<[], Array<UserApprovalInfo>>,
   'loginUser' : ActorMethod<[string, string], string>,
   'registerUser' : ActorMethod<[string, string], undefined>,

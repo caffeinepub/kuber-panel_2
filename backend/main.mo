@@ -8,10 +8,13 @@ import Principal "mo:core/Principal";
 import Time "mo:core/Time";
 import Runtime "mo:core/Runtime";
 import Iter "mo:core/Iter";
+import Nat8 "mo:core/Nat8";
 import MixinAuthorization "authorization/MixinAuthorization";
 import UserApproval "user-approval/approval";
 import AccessControl "authorization/access-control";
+import Migration "migration";
 
+(with migration = Migration.run)
 actor {
   // Admin Login Constants
   let ADMIN_EMAIL = "teamofindia97@gmail.com";
@@ -38,8 +41,9 @@ actor {
     id : UserId;
     email : Text;
     commissionBalance : Nat;
-    activationCode : ?Text;
     withdrawals : [Withdrawal];
+    registrationTime : Time.Time;
+    isActive : Bool;
   };
 
   public type User = {
@@ -47,8 +51,9 @@ actor {
     email : Text;
     password : Text;
     commissionBalance : Nat;
-    activationCode : ?Text;
     withdrawals : List.List<Withdrawal>;
+    registrationTime : Time.Time;
+    isActive : Bool;
   };
 
   public type BankAccount = {
@@ -76,6 +81,12 @@ actor {
     method : WithdrawalMethod;
     status : { #pending; #approved; #rejected };
     timestamp : Time.Time;
+  };
+
+  public type ActivationCode = {
+    code : Text;
+    isUsed : Bool;
+    createdAt : Time.Time;
   };
 
   public type FundType = {
@@ -108,12 +119,12 @@ actor {
   let users = Map.empty<UserId, User>();
   let bankAccounts = Map.empty<BankAccountId, BankAccount>();
   let userProfiles = Map.empty<Principal, UserProfile>();
+  let activationCodes = Map.empty<Text, ActivationCode>();
 
   // Maps caller Principal to their UserId for ownership checks
   let principalToUserId = Map.empty<Principal, UserId>();
 
-  // --- Approval-related public functions ---
-
+  // Approval-related public functions
   public query ({ caller }) func isCallerApproved() : async Bool {
     AccessControl.hasPermission(accessControlState, caller, #admin) or UserApproval.isApproved(approvalState, caller);
   };
@@ -136,8 +147,6 @@ actor {
     UserApproval.listApprovals(approvalState);
   };
 
-  // --- Core functionality starts here ---
-
   // Registration - callable by anyone (guests signing up)
   public shared ({ caller }) func registerUser(email : Text, password : Text) : async () {
     if (password.size() < 8) {
@@ -149,7 +158,6 @@ actor {
       Runtime.trap("Invalid email format");
     };
 
-    // Check if email is already taken
     for ((_, user) in users.entries()) {
       if (user.email == email) {
         Runtime.trap("Email already exists");
@@ -163,8 +171,9 @@ actor {
       email;
       password;
       commissionBalance = 0;
-      activationCode = null;
       withdrawals = List.empty<Withdrawal>();
+      registrationTime = Time.now();
+      isActive = false;
     };
     users.add(newUser.id, newUser);
 
@@ -220,7 +229,6 @@ actor {
       Runtime.trap("Unauthorized: Only authenticated users can add bank accounts");
     };
 
-    // Ownership check: users can only add bank accounts for themselves
     switch (principalToUserId.get(caller)) {
       case (?callerUserId) {
         if (callerUserId != userId and not AccessControl.isAdmin(accessControlState, caller)) {
@@ -267,7 +275,6 @@ actor {
     if (not AccessControl.isAdmin(accessControlState, caller)) {
       Runtime.trap("Unauthorized: Only admins can trigger fund activity simulation");
     };
-    // Placeholder for fund activity simulation logic
   };
 
   // Commission simulator - admin only
@@ -282,8 +289,9 @@ actor {
           email = user.email;
           password = user.password;
           commissionBalance = user.commissionBalance + amount;
-          activationCode = user.activationCode;
           withdrawals = user.withdrawals;
+          registrationTime = user.registrationTime;
+          isActive = user.isActive;
         };
         users.add(userId, updatedUser);
       };
@@ -314,8 +322,9 @@ actor {
           email = user.email;
           password = user.password;
           commissionBalance = user.commissionBalance;
-          activationCode = user.activationCode;
           withdrawals = List.singleton(withdrawal);
+          registrationTime = user.registrationTime;
+          isActive = user.isActive;
         };
         users.add(userId, updatedUser);
       };
@@ -333,7 +342,6 @@ actor {
       Runtime.trap("Unauthorized: Only authenticated users can submit withdrawal requests");
     };
 
-    // Ownership check: users can only submit withdrawals for themselves
     switch (principalToUserId.get(caller)) {
       case (?callerUserId) {
         if (callerUserId != userId and not AccessControl.isAdmin(accessControlState, caller)) {
@@ -361,8 +369,9 @@ actor {
           email = user.email;
           password = user.password;
           commissionBalance = user.commissionBalance;
-          activationCode = user.activationCode;
           withdrawals = List.singleton(withdrawal);
+          registrationTime = user.registrationTime;
+          isActive = user.isActive;
         };
         users.add(userId, updatedUser);
       };
@@ -370,27 +379,37 @@ actor {
     };
   };
 
-  // Activate user account - admin only (admin assigns activation codes and activates accounts)
+  // Generate unique activation code - admin only
+  public shared ({ caller }) func generateActivationCode() : async Text {
+    if (not AccessControl.isAdmin(accessControlState, caller)) {
+      Runtime.trap("Unauthorized: Only admins can generate activation codes");
+    };
+
+    let timestamp = Time.now().toText();
+    let seed = timestamp # "_kuber";
+
+    // Convert to array and slice first 20 characters if needed
+    let uniqueCode = if (seed.size() > 20) {
+      let chars = seed.toArray();
+      Text.fromArray(chars.sliceToArray(0, 20));
+    } else { seed };
+
+    let newCode : ActivationCode = {
+      code = uniqueCode;
+      isUsed = false;
+      createdAt = Time.now();
+    };
+    activationCodes.add(uniqueCode, newCode);
+
+    uniqueCode;
+  };
+
+  // Activate user account - admin only (admin activates accounts directly)
   public shared ({ caller }) func activateUser(userId : UserId) : async () {
     if (not AccessControl.isAdmin(accessControlState, caller)) {
       Runtime.trap("Unauthorized: Only admins can activate user accounts");
     };
-    if (users.get(userId).isNull()) { Runtime.trap("User not found") };
-  };
 
-  // Deactivate user account - admin only
-  public shared ({ caller }) func deactivateUser(userId : UserId) : async () {
-    if (not AccessControl.isAdmin(accessControlState, caller)) {
-      Runtime.trap("Unauthorized: Only admins can deactivate user accounts");
-    };
-    if (users.get(userId).isNull()) { Runtime.trap("User not found") };
-  };
-
-  // Assign activation code to user - admin only
-  public shared ({ caller }) func assignActivationCode(userId : UserId, code : Text) : async () {
-    if (not AccessControl.isAdmin(accessControlState, caller)) {
-      Runtime.trap("Unauthorized: Only admins can assign activation codes");
-    };
     switch (users.get(userId)) {
       case (?user) {
         let updatedUser : User = {
@@ -398,8 +417,32 @@ actor {
           email = user.email;
           password = user.password;
           commissionBalance = user.commissionBalance;
-          activationCode = ?code;
           withdrawals = user.withdrawals;
+          registrationTime = user.registrationTime;
+          isActive = true;
+        };
+        users.add(userId, updatedUser);
+      };
+      case (null) { Runtime.trap("User not found") };
+    };
+  };
+
+  // Deactivate user account - admin only
+  public shared ({ caller }) func deactivateUser(userId : UserId) : async () {
+    if (not AccessControl.isAdmin(accessControlState, caller)) {
+      Runtime.trap("Unauthorized: Only admins can deactivate user accounts");
+    };
+
+    switch (users.get(userId)) {
+      case (?user) {
+        let updatedUser : User = {
+          id = user.id;
+          email = user.email;
+          password = user.password;
+          commissionBalance = user.commissionBalance;
+          withdrawals = user.withdrawals;
+          registrationTime = user.registrationTime;
+          isActive = false;
         };
         users.add(userId, updatedUser);
       };
@@ -413,7 +456,6 @@ actor {
       Runtime.trap("Unauthorized: Only authenticated users can activate accounts");
     };
 
-    // Ownership check
     switch (principalToUserId.get(caller)) {
       case (?callerUserId) {
         if (callerUserId != userId) {
@@ -425,38 +467,46 @@ actor {
       };
     };
 
-    switch (users.get(userId)) {
-      case (?user) {
-        switch (user.activationCode) {
-          case (?storedCode) {
-            if (storedCode != code) {
-              Runtime.trap("Invalid activation code");
-            };
+    switch (activationCodes.get(code)) {
+      case (?storedCode) {
+        if (storedCode.isUsed) {
+          Runtime.trap("Activation code has already been used");
+        };
+        switch (users.get(userId)) {
+          case (?user) {
             let updatedUser : User = {
               id = user.id;
               email = user.email;
               password = user.password;
               commissionBalance = user.commissionBalance;
-              activationCode = user.activationCode;
               withdrawals = user.withdrawals;
+              registrationTime = user.registrationTime;
+              isActive = true;
             };
             users.add(userId, updatedUser);
+
+            let updatedCode : ActivationCode = {
+              code = storedCode.code;
+              isUsed = true;
+              createdAt = storedCode.createdAt;
+            };
+            activationCodes.add(code, updatedCode);
           };
-          case (null) { Runtime.trap("No activation code assigned to this account") };
+          case (null) { Runtime.trap("User not found") };
         };
       };
-      case (null) { Runtime.trap("User not found") };
+      case (null) { Runtime.trap("Activation code not found") };
     };
   };
 
-  // Helper function to create a view of the user without mutable fields
   func createUserView(user : User) : UserView {
     {
       id = user.id;
       email = user.email;
       commissionBalance = user.commissionBalance;
-      activationCode = user.activationCode;
       withdrawals = user.withdrawals.toArray();
+      registrationTime = user.registrationTime;
+      isActive = user.isActive;
     };
   };
 
@@ -600,8 +650,9 @@ actor {
           email = user.email;
           password = user.password;
           commissionBalance = user.commissionBalance;
-          activationCode = user.activationCode;
           withdrawals = List.fromArray(updatedWithdrawals);
+          registrationTime = user.registrationTime;
+          isActive = user.isActive;
         };
         users.add(userId, updatedUser);
       };
@@ -634,8 +685,9 @@ actor {
           email = user.email;
           password = user.password;
           commissionBalance = user.commissionBalance;
-          activationCode = user.activationCode;
           withdrawals = List.fromArray(updatedWithdrawals);
+          registrationTime = user.registrationTime;
+          isActive = user.isActive;
         };
         users.add(userId, updatedUser);
       };
@@ -688,4 +740,12 @@ actor {
     };
     userProfiles.get(user);
   };
+
+  public query ({ caller }) func listActivationCodes() : async [ActivationCode] {
+    if (not AccessControl.isAdmin(accessControlState, caller)) {
+      Runtime.trap("Unauthorized: Only admins can view activation codes");
+    };
+    activationCodes.values().toArray();
+  };
 };
+

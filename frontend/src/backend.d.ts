@@ -27,30 +27,41 @@ export type WithdrawalMethod = {
     __kind__: "usdt";
     usdt: string;
 };
+export type Time = bigint;
+export interface UserView {
+    id: UserId;
+    commissionBalance: bigint;
+    isActive: boolean;
+    email: string;
+    withdrawals: Array<Withdrawal>;
+    registrationTime: Time;
+}
+export interface ActivationCode {
+    code: string;
+    createdAt: Time;
+    isUsed: boolean;
+}
 export type UserId = string;
 export interface UserApprovalInfo {
     status: ApprovalStatus;
     principal: Principal;
 }
 export interface Withdrawal {
-    status: Variant_pending_approved_rejected;
+    status: ApprovalStatus;
     method: WithdrawalMethod;
     userId: UserId;
     timestamp: Time;
     amount: bigint;
 }
-export type Time = bigint;
-export interface UserView {
-    id: UserId;
-    commissionBalance: bigint;
-    email: string;
-    withdrawals: Array<Withdrawal>;
-    activationCode?: string;
-}
 export type BankAccountId = bigint;
 export interface UserProfile {
     displayName: string;
     email: string;
+}
+export enum ApprovalStatus {
+    pending = "pending",
+    approved = "approved",
+    rejected = "rejected"
 }
 export enum FundType {
     mixed = "mixed",
@@ -67,19 +78,14 @@ export enum UserRole {
     user = "user",
     guest = "guest"
 }
-export enum Variant_pending_approved_rejected {
-    pending = "pending",
-    approved = "approved",
-    rejected = "rejected"
-}
 export interface backendInterface {
     activateUser(userId: UserId): Promise<void>;
     activateWithCode(userId: UserId, code: string): Promise<void>;
     addBankAccount(userId: UserId, bankName: string, accountNumber: string, ifscCode: string, internetBankingId: string, fundType: FundType): Promise<void>;
     approveWithdrawal(userId: UserId, withdrawalIndex: bigint): Promise<void>;
-    assignActivationCode(userId: UserId, code: string): Promise<void>;
     assignCallerUserRole(user: Principal, role: UserRole): Promise<void>;
     deactivateUser(userId: UserId): Promise<void>;
+    generateActivationCode(): Promise<string>;
     getAllBankAccounts(): Promise<Array<BankAccount>>;
     getAllUsers(): Promise<Array<UserView>>;
     getBankAccountsForUser(userId: UserId): Promise<Array<BankAccount>>;
@@ -94,6 +100,7 @@ export interface backendInterface {
     handleWithdrawal(userId: UserId, amount: bigint, method: WithdrawalMethod): Promise<void>;
     isCallerAdmin(): Promise<boolean>;
     isCallerApproved(): Promise<boolean>;
+    listActivationCodes(): Promise<Array<ActivationCode>>;
     listApprovals(): Promise<Array<UserApprovalInfo>>;
     loginUser(email: string, password: string): Promise<string>;
     registerUser(email: string, password: string): Promise<void>;
