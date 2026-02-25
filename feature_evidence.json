@@ -1,0 +1,130 @@
+{
+  "kind": "feature_evidence_report",
+  "features": [
+    {
+      "featureId": "feature-upgrade-the-live-fund-activity-screen-to-display-an-animated-auto-updating-real-time-transaction-feed-transactions-credit-debit-should-appear-as-they-are-triggered-by-the-admin-simulator-each-entry-must-show-fund-type-badge-amount-green-for-credit-red-for-debit-transaction-type-label-and-a-formatted-timestamp-new-entries-should-animate-in-from-the-top-slide-fade-the-feed-must-poll-the-backend-frequently-every-3-5-seconds-so-activity-appears-live-without-requiring-a-page-refresh-display-a-pulsing-live-indicator-badge-at-the-top-of-the-screen",
+      "featureTitle": "Upgrade the Live Fund Activity screen to display an animated, auto-updating real-time transaction feed. Transactions (credit/debit) should appear as they are triggered by the admin simulator. Each entry must show: fund type badge, amount (green for credit, red for debit), transaction type label, and a formatted timestamp. New entries should animate in from the top (slide/fade). The feed must poll the backend frequently (every 3–5 seconds) so activity appears live without requiring a page refresh. Display a pulsing 'LIVE' indicator badge at the top of the screen.",
+      "files": [
+        "frontend/src/hooks/useQueries.ts",
+        "frontend/src/pages/LiveFundActivityPage.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "user-approval@3.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-17"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-upgrade-the-my-commission-screen-to-display-real-time-auto-updating-commission-balance-commission-must-be-automatically-calculated-and-credited-based-on-the-user-s-active-fund-type-and-its-configured-rate-gaming-15-stock-30-political-30-mixed-25-the-commission-history-list-must-also-auto-refresh-to-show-newly-credited-entries-poll-the-backend-every-3-5-seconds-for-updated-balance-and-history",
+      "featureTitle": "Upgrade the My Commission screen to display real-time, auto-updating commission balance. Commission must be automatically calculated and credited based on the user's active fund type and its configured rate (Gaming 15%, Stock 30%, Political 30%, Mixed 25%). The commission history list must also auto-refresh to show newly credited entries. Poll the backend every 3–5 seconds for updated balance and history.",
+      "files": [
+        "frontend/src/hooks/useQueries.ts",
+        "frontend/src/pages/MyCommissionPage.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "user-approval@3.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-18"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-add-a-dedicated-generate-activation-codes-section-to-the-admin-dashboard-the-admin-must-be-able-to-1-generate-a-unique-activation-code-2-assign-associate-that-code-to-a-specific-user-from-a-dropdown-list-of-all-registered-users-and-3-view-a-list-of-all-generated-codes-with-their-associated-user-and-status-used-unused-the-backend-must-store-activation-codes-linked-to-users-and-validate-them-when-a-user-submits-an-activation-code-on-the-activation-screen",
+      "featureTitle": "Add a dedicated 'Generate Activation Codes' section to the Admin Dashboard. The admin must be able to: (1) generate a unique activation code, (2) assign/associate that code to a specific user from a dropdown list of all registered users, and (3) view a list of all generated codes with their associated user and status (used/unused). The backend must store activation codes linked to users and validate them when a user submits an activation code on the Activation screen.",
+      "files": [
+        "frontend/src/hooks/useQueries.ts",
+        "frontend/src/pages/ActivationPage.tsx",
+        "frontend/src/pages/AdminDashboard.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "user-approval@3.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-19"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-add-a-contact-administrator-button-link-on-the-login-page-visible-before-login-linking-to-https-t-me-kuberpanelgroup-so-users-can-reach-the-admin-directly-from-the-login-screen-the-link-must-open-in-a-new-tab",
+      "featureTitle": "Add a 'Contact Administrator' button/link on the Login page (visible before login), linking to https://t.me/kuberpanelgroup so users can reach the admin directly from the login screen. The link must open in a new tab.",
+      "files": [
+        "frontend/src/pages/LoginPage.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "user-approval@3.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-20"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-ensure-the-admin-dashboard-user-management-section-always-displays-all-registered-users-in-a-full-paginated-or-scrollable-list-every-registered-user-must-be-visible-regardless-of-their-activation-status-the-list-must-include-user-email-registration-date-activation-status-and-action-buttons-activate-deactivate-assign-activation-code-the-admin-panel-must-fetch-and-display-the-complete-user-list-on-load",
+      "featureTitle": "Ensure the Admin Dashboard User Management section always displays ALL registered users in a full, paginated or scrollable list. Every registered user must be visible regardless of their activation status. The list must include user email, registration date, activation status, and action buttons (activate/deactivate, assign activation code). The admin panel must fetch and display the complete user list on load.",
+      "files": [
+        "frontend/src/pages/AdminDashboard.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "user-approval@3.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-21"
+      ],
+      "confidence": "high"
+    },
+    {
+      "featureId": "feature-add-an-update-commission-rates-section-in-the-admin-dashboard-where-the-admin-can-update-the-commission-percentage-rates-for-each-fund-type-gaming-stock-political-mixed-the-updated-rates-must-be-stored-in-the-backend-and-used-for-all-future-commission-calculations-the-my-commission-screen-must-reflect-the-currently-configured-rates-admin-can-also-update-which-fund-type-is-active-applicable-for-a-specific-user-s-commission-calculation",
+      "featureTitle": "Add an 'Update Commission Rates' section in the Admin Dashboard where the admin can update the commission percentage rates for each fund type (Gaming, Stock, Political, Mixed). The updated rates must be stored in the backend and used for all future commission calculations. The My Commission screen must reflect the currently configured rates. Admin can also update which fund type is active/applicable for a specific user's commission calculation.",
+      "files": [
+        "frontend/src/hooks/useQueries.ts",
+        "frontend/src/pages/AdminDashboard.tsx"
+      ],
+      "components": [
+        "authorization@4.0.0",
+        "user-approval@3.0.0",
+        "core-infrastructure@1.0.2",
+        "shadcn-ui@1.0.0",
+        "build-template-react@1.0.0",
+        "initial-app@1.0.0",
+        "github-export-icp-cli@1.0.0"
+      ],
+      "testIds": [
+        "REQ-22"
+      ],
+      "confidence": "high"
+    }
+  ]
+}

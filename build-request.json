@@ -1,0 +1,141 @@
+{
+  "kind": "build_request",
+  "title": "Real-time Fund Activity, Commission Calculation, Admin Activation Codes, Login Contact Link & Admin Enhancements",
+  "projectName": "Kuber Panel",
+  "priority": "high",
+  "requirements": [
+    {
+      "id": "REQ-17",
+      "text": "Upgrade the Live Fund Activity screen to display an animated, auto-updating real-time transaction feed. Transactions (credit/debit) should appear as they are triggered by the admin simulator. Each entry must show: fund type badge, amount (green for credit, red for debit), transaction type label, and a formatted timestamp. New entries should animate in from the top (slide/fade). The feed must poll the backend frequently (every 3–5 seconds) so activity appears live without requiring a page refresh. Display a pulsing 'LIVE' indicator badge at the top of the screen.",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "live Fund activity me aisa real time transction dikhna chahiye",
+          "live activity jo maine bheja he video wo vaisa chalna chahiye"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Live Fund Activity page polls backend every 3–5 seconds and displays new entries without manual refresh.",
+        "Each transaction entry shows fund type, amount with color (green=credit, red=debit), label, and timestamp.",
+        "New entries animate in from the top of the feed.",
+        "A pulsing 'LIVE' indicator is shown at the top of the activity feed.",
+        "Admin-triggered simulator entries appear in the feed within 5 seconds of being created."
+      ]
+    },
+    {
+      "id": "REQ-18",
+      "text": "Upgrade the My Commission screen to display real-time, auto-updating commission balance. Commission must be automatically calculated and credited based on the user's active fund type and its configured rate (Gaming 15%, Stock 30%, Political 30%, Mixed 25%). The commission history list must also auto-refresh to show newly credited entries. Poll the backend every 3–5 seconds for updated balance and history.",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "my commission me bhi real time commission add hona chahiye jo Fund option hoga uske hisab se calculate hona chahiye"
+        ]
+      },
+      "acceptanceCriteria": [
+        "My Commission page polls backend every 3–5 seconds and displays updated total balance without manual refresh.",
+        "Commission credits are calculated based on the user's active fund type rate (Gaming=15%, Stock=30%, Political=30%, Mixed=25%).",
+        "Commission history list updates in real-time showing newly added credit entries.",
+        "The commission rate shown on screen reflects the active fund type's configured percentage."
+      ]
+    },
+    {
+      "id": "REQ-19",
+      "text": "Add a dedicated 'Generate Activation Codes' section to the Admin Dashboard. The admin must be able to: (1) generate a unique activation code, (2) assign/associate that code to a specific user from a dropdown list of all registered users, and (3) view a list of all generated codes with their associated user and status (used/unused). The backend must store activation codes linked to users and validate them when a user submits an activation code on the Activation screen.",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "user activation code Admin generated kar sakta he uska ek option add krdo usme activation code Admin generated kar payega"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Admin Dashboard has a dedicated 'Activation Codes' tab/section.",
+        "Admin can generate a unique activation code and assign it to a selected user.",
+        "A list of all generated codes with user assignment and used/unused status is displayed.",
+        "When a user submits a valid code on the Activation screen, the backend marks it as used and activates the user's account.",
+        "Invalid or already-used codes are rejected with an appropriate error message."
+      ]
+    },
+    {
+      "id": "REQ-20",
+      "text": "Add a 'Contact Administrator' button/link on the Login page (visible before login), linking to https://t.me/kuberpanelgroup so users can reach the admin directly from the login screen. The link must open in a new tab.",
+      "target": "frontend",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "user login ke aage contact administrator add kro jisme user contact kar paye"
+        ]
+      },
+      "acceptanceCriteria": [
+        "A 'Contact Administrator' button or link is visible on the Login page below the login form.",
+        "Clicking it opens https://t.me/kuberpanelgroup in a new browser tab.",
+        "The link is styled consistently with the dark gold/navy theme."
+      ]
+    },
+    {
+      "id": "REQ-21",
+      "text": "Ensure the Admin Dashboard User Management section always displays ALL registered users in a full, paginated or scrollable list. Every registered user must be visible regardless of their activation status. The list must include user email, registration date, activation status, and action buttons (activate/deactivate, assign activation code). The admin panel must fetch and display the complete user list on load.",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "Admin panel me sare user future available hone chahiye"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Admin User Management tab shows all registered users in a scrollable/paginated list.",
+        "Each user row shows: email, registration date, activation status, and action buttons.",
+        "No users are hidden or filtered out by default.",
+        "List updates after any activate/deactivate action without requiring a full page reload."
+      ]
+    },
+    {
+      "id": "REQ-22",
+      "text": "Add an 'Update Commission Rates' section in the Admin Dashboard where the admin can update the commission percentage rates for each fund type (Gaming, Stock, Political, Mixed). The updated rates must be stored in the backend and used for all future commission calculations. The My Commission screen must reflect the currently configured rates. Admin can also update which fund type is active/applicable for a specific user's commission calculation.",
+      "target": "both",
+      "source": {
+        "messageIds": [
+          "msg-4"
+        ],
+        "quotes": [
+          "my commission bhi usme funding options change kar payega Admin"
+        ]
+      },
+      "acceptanceCriteria": [
+        "Admin Dashboard has a section to update commission rates for each fund type.",
+        "Updated rates are persisted in the backend.",
+        "My Commission screen reflects the currently active fund type's configured rate for the user.",
+        "Admin can change the active fund type for a user's commission calculation.",
+        "Commission calculations for new credits use the updated rates."
+      ]
+    }
+  ],
+  "constraints": [
+    "Do not modify files listed in frontend.immutablePaths.",
+    "All backend logic must remain in the single Motoko actor (backend/main.mo).",
+    "Activation code generation and validation must be handled entirely in the backend.",
+    "Real-time updates must use polling (not WebSockets), consistent with platform capabilities."
+  ],
+  "nonGoals": [
+    "WebSocket or true push-based real-time communication.",
+    "Third-party notification services (SMS, email, push).",
+    "Changes to the splash screen, registration flow, or withdrawal history screen.",
+    "Any changes to the visual theme or color scheme."
+  ],
+  "imageRequirements": {
+    "required": [],
+    "edits": []
+  }
+}

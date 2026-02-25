@@ -1,0 +1,312 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectStateVersion": 5,
+  "summary": "Kuber Panel - A financial/investment panel app with logo splash screen, user registration/login (Gmail+password), admin panel (teamofindia97@gmail.com/Admin@123), and 11 dashboard box-style options. Features: real-time live fund activity (like video reference), real-time commission auto-calculated based on fund type, admin-generated activation codes (with dedicated option in admin panel), contact administrator link on login page, all users visible in admin panel, and admin can change funding options/commission rates.",
+  "architectural_notes": [
+    "Admin credentials: teamofindia97@gmail.com / Admin@123 (hardcoded or stored securely)",
+    "Telegram group link: https://t.me/kuberpanelgroup",
+    "Activation gate: all dashboard options locked until admin activates user",
+    "AI-simulated fund activity and commission shown in admin panel for demo purposes only",
+    "Live fund activity and commission should auto-update in real-time (polling or push); commission calculated based on user's active fund type percentage"
+  ],
+  "known_issues": [],
+  "isFixRequest": false,
+  "existing_features": [
+    {
+      "id": "feature-create-a-splash-logo-screen-that-displays-on-app-open-show-the-kuber-panel-logo-with-a-professional-brand-mark-app-name-and-tagline-after-2-3-seconds-automatically-transition-to-the-login-screen",
+      "title": "Create a splash/logo screen that displays on app open. Show the 'Kuber Panel' logo with a professional brand mark, app name, and tagline. After 2-3 seconds, automatically transition to the login screen.",
+      "reqIds": [
+        "REQ-1"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-a-user-registration-flow-where-new-users-can-sign-up-with-their-gmail-id-email-and-a-password-validate-email-format-and-enforce-a-minimum-password-length-on-successful-registration-store-user-record-in-the-backend-with-status-inactive-pending-admin-activation-after-registration-redirect-to-the-login-page",
+      "title": "Implement a user registration flow where new users can sign up with their Gmail ID (email) and a password. Validate email format and enforce a minimum password length. On successful registration, store user record in the backend with status 'inactive' (pending admin activation). After registration, redirect to the login page.",
+      "reqIds": [
+        "REQ-2"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-a-user-login-screen-with-email-and-password-fields-on-successful-login-redirect-active-users-to-their-dashboard-if-the-user-s-account-is-not-activated-show-a-message-prompting-them-to-contact-the-administrator-with-a-telegram-group-link-https-t-me-kuberpanelgroup-show-a-contact-administrator-link-on-the-login-page",
+      "title": "Implement a user login screen with email and password fields. On successful login, redirect active users to their dashboard. If the user's account is not activated, show a message prompting them to contact the administrator with a Telegram group link (https://t.me/kuberpanelgroup). Show a 'Contact Administrator' link on the login page.",
+      "reqIds": [
+        "REQ-3"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-a-hardcoded-admin-login-with-credentials-email-teamofindia97-gmail-com-password-admin-123-admin-login-should-redirect-to-a-separate-admin-dashboard-admin-users-bypass-the-activation-check",
+      "title": "Implement a hardcoded Admin login with credentials (email: teamofindia97@gmail.com, password: Admin@123). Admin login should redirect to a separate Admin Dashboard. Admin users bypass the activation check.",
+      "reqIds": [
+        "REQ-4"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-build-the-user-dashboard-screen-that-appears-after-a-successful-login-for-activated-users-display-all-11-options-as-styled-box-card-buttons-in-a-grid-layout-1-add-bank-account-2-15-gaming-fund-3-30-stock-fund-4-30-political-fund-5-25-mixed-fund-6-my-commission-7-live-fund-activity-8-withdrawal-9-activation-10-contact-support-11-withdrawal-history-each-box-should-have-an-icon-label-and-the-fund-percentage-where-applicable",
+      "title": "Build the User Dashboard screen that appears after a successful login for activated users. Display all 11 options as styled box/card buttons in a grid layout: (1) Add Bank Account, (2) 15% Gaming Fund, (3) 30% Stock Fund, (4) 30% Political Fund, (5) 25% Mixed Fund, (6) My Commission, (7) Live Fund Activity, (8) Withdrawal, (9) Activation, (10) Contact Support, (11) Withdrawal History. Each box should have an icon, label, and the fund percentage where applicable.",
+      "reqIds": [
+        "REQ-6"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-add-bank-account-feature-dashboard-option-1-users-can-fill-in-a-form-with-bank-name-account-number-ifsc-code-internet-banking-id-and-select-a-fund-type-gaming-stock-political-mixed-on-submission-store-the-bank-account-with-verification-status-pending-the-bank-account-is-sent-to-the-admin-for-verification-users-see-a-pending-verification-status-label-until-admin-approves",
+      "title": "Implement the 'Add Bank Account' feature (Dashboard Option 1). Users can fill in a form with: Bank Name, Account Number, IFSC Code, Internet Banking ID, and select a Fund Type (Gaming / Stock / Political / Mixed). On submission, store the bank account with verification status 'pending'. The bank account is sent to the admin for verification. Users see a 'Pending Verification' status label until admin approves.",
+      "reqIds": [
+        "REQ-7"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-four-fund-option-screens-15-gaming-fund-30-stock-fund-30-political-fund-and-25-mixed-fund-dashboard-options-2-5-each-screen-shows-the-fund-name-percentage-return-and-allows-the-user-to-link-add-a-bank-account-to-that-specific-fund-display-the-user-s-verified-bank-account-linked-to-that-fund-if-already-added-show-fund-activity-for-the-user-in-that-fund",
+      "title": "Implement the four Fund option screens: 15% Gaming Fund, 30% Stock Fund, 30% Political Fund, and 25% Mixed Fund (Dashboard Options 2-5). Each screen shows the fund name, percentage return, and allows the user to link/add a bank account to that specific fund. Display the user's verified bank account linked to that fund if already added. Show fund activity for the user in that fund.",
+      "reqIds": [
+        "REQ-8"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-my-commission-screen-dashboard-option-6-display-the-user-s-total-accumulated-commission-balance-and-a-history-of-commission-credits-show-real-time-refreshed-commission-value-fetched-from-the-backend",
+      "title": "Implement the 'My Commission' screen (Dashboard Option 6). Display the user's total accumulated commission balance and a history of commission credits. Show real-time/refreshed commission value fetched from the backend.",
+      "reqIds": [
+        "REQ-9"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-live-fund-activity-screen-dashboard-option-7-display-a-feed-of-fund-activity-entries-credit-debit-transactions-for-the-logged-in-user-across-all-fund-types-sorted-by-most-recent-first",
+      "title": "Implement the 'Live Fund Activity' screen (Dashboard Option 7). Display a feed of fund activity entries (credit/debit transactions) for the logged-in user across all fund types, sorted by most recent first.",
+      "reqIds": [
+        "REQ-10"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-withdrawal-screen-dashboard-option-8-display-the-user-s-total-available-commission-balance-allow-user-to-submit-a-withdrawal-request-specifying-amount-method-usdt-upi-bank-account-and-method-specific-details-wallet-address-upi-id-bank-account-number-store-the-withdrawal-request-with-status-pending-admin-can-approve-or-reject-withdrawals",
+      "title": "Implement the 'Withdrawal' screen (Dashboard Option 8). Display the user's total available commission balance. Allow user to submit a withdrawal request specifying: Amount, Method (USDT / UPI / Bank Account), and method-specific details (wallet address / UPI ID / bank account number). Store the withdrawal request with status 'pending'. Admin can approve or reject withdrawals.",
+      "reqIds": [
+        "REQ-11"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-activation-screen-dashboard-option-9-display-a-form-where-users-can-enter-an-activation-code-received-from-the-admin-on-valid-code-entry-mark-the-user-s-account-as-activated-until-activated-all-other-dashboard-options-show-a-locked-state-or-redirect-to-the-activation-screen",
+      "title": "Implement the 'Activation' screen (Dashboard Option 9). Display a form where users can enter an activation code received from the admin. On valid code entry, mark the user's account as activated. Until activated, all other dashboard options show a locked state or redirect to the activation screen.",
+      "reqIds": [
+        "REQ-12"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-contact-support-screen-dashboard-option-10-display-telegram-and-whatsapp-support-links-these-links-are-managed-configured-by-the-admin-in-the-admin-dashboard-the-telegram-link-should-default-to-https-t-me-kuberpanelgroup",
+      "title": "Implement the 'Contact Support' screen (Dashboard Option 10). Display Telegram and WhatsApp support links. These links are managed/configured by the Admin in the Admin Dashboard. The Telegram link should default to https://t.me/kuberpanelgroup.",
+      "reqIds": [
+        "REQ-13"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-implement-the-withdrawal-history-screen-dashboard-option-11-display-a-list-of-all-past-withdrawal-requests-for-the-logged-in-user-showing-amount-method-status-pending-approved-rejected-and-timestamp",
+      "title": "Implement the 'Withdrawal History' screen (Dashboard Option 11). Display a list of all past withdrawal requests for the logged-in user, showing amount, method, status (pending/approved/rejected), and timestamp.",
+      "reqIds": [
+        "REQ-14"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-build-the-admin-dashboard-with-the-following-management-sections-a-user-management-list-all-registered-users-activate-deactivate-accounts-generate-and-assign-activation-codes-b-bank-account-verification-list-pending-bank-accounts-and-mark-them-as-verified-or-rejected-c-support-settings-update-telegram-and-whatsapp-support-links-d-withdrawal-approvals-list-pending-withdrawal-requests-and-approve-or-reject-them-e-ai-fund-activity-simulator-for-any-fund-type-admin-can-trigger-simulated-credit-debit-activity-entries-for-any-user-with-arbitrary-amounts-for-demo-show-off-purposes-f-ai-commission-simulator-admin-can-add-simulated-commission-credits-to-any-user-s-balance-g-admin-withdrawal-simulator-admin-can-record-a-simulated-withdrawal-for-any-user",
+      "title": "Build the Admin Dashboard with the following management sections: (a) User Management - list all registered users, activate/deactivate accounts, generate and assign activation codes; (b) Bank Account Verification - list pending bank accounts and mark them as verified or rejected; (c) Support Settings - update Telegram and WhatsApp support links; (d) Withdrawal Approvals - list pending withdrawal requests and approve or reject them; (e) AI Fund Activity Simulator - for any fund type, admin can trigger simulated credit/debit activity entries for any user with arbitrary amounts (for demo/show-off purposes); (f) AI Commission Simulator - admin can add simulated commission credits to any user's balance; (g) Admin Withdrawal Simulator - admin can record a simulated withdrawal for any user.",
+      "reqIds": [
+        "REQ-15"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-apply-a-consistent-professional-visual-theme-throughout-the-app-use-a-dark-gold-and-deep-navy-color-scheme-evoking-wealth-and-prestige-fitting-for-a-financial-investment-panel-use-bold-typography-for-headings-card-box-layouts-with-subtle-shadows-and-borders-for-all-dashboard-options-and-a-cohesive-set-of-icons-for-each-dashboard-menu-item-ensure-all-11-dashboard-options-are-displayed-in-an-evenly-spaced-grid-of-styled-boxes",
+      "title": "Apply a consistent, professional visual theme throughout the app. Use a dark gold and deep navy color scheme evoking wealth and prestige (fitting for a financial/investment panel). Use bold typography for headings, card/box layouts with subtle shadows and borders for all dashboard options, and a cohesive set of icons for each dashboard menu item. Ensure all 11 dashboard options are displayed in an evenly-spaced grid of styled boxes.",
+      "reqIds": [
+        "REQ-16"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-upgrade-the-live-fund-activity-screen-to-display-an-animated-auto-updating-real-time-transaction-feed-transactions-credit-debit-should-appear-as-they-are-triggered-by-the-admin-simulator-each-entry-must-show-fund-type-badge-amount-green-for-credit-red-for-debit-transaction-type-label-and-a-formatted-timestamp-new-entries-should-animate-in-from-the-top-slide-fade-the-feed-must-poll-the-backend-frequently-every-3-5-seconds-so-activity-appears-live-without-requiring-a-page-refresh-display-a-pulsing-live-indicator-badge-at-the-top-of-the-screen",
+      "title": "Upgrade the Live Fund Activity screen to display an animated, auto-updating real-time transaction feed. Transactions (credit/debit) should appear as they are triggered by the admin simulator. Each entry must show: fund type badge, amount (green for credit, red for debit), transaction type label, and a formatted timestamp. New entries should animate in from the top (slide/fade). The feed must poll the backend frequently (every 3–5 seconds) so activity appears live without requiring a page refresh. Display a pulsing 'LIVE' indicator badge at the top of the screen.",
+      "reqIds": [
+        "REQ-17"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-upgrade-the-my-commission-screen-to-display-real-time-auto-updating-commission-balance-commission-must-be-automatically-calculated-and-credited-based-on-the-user-s-active-fund-type-and-its-configured-rate-gaming-15-stock-30-political-30-mixed-25-the-commission-history-list-must-also-auto-refresh-to-show-newly-credited-entries-poll-the-backend-every-3-5-seconds-for-updated-balance-and-history",
+      "title": "Upgrade the My Commission screen to display real-time, auto-updating commission balance. Commission must be automatically calculated and credited based on the user's active fund type and its configured rate (Gaming 15%, Stock 30%, Political 30%, Mixed 25%). The commission history list must also auto-refresh to show newly credited entries. Poll the backend every 3–5 seconds for updated balance and history.",
+      "reqIds": [
+        "REQ-18"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-a-dedicated-generate-activation-codes-section-to-the-admin-dashboard-the-admin-must-be-able-to-1-generate-a-unique-activation-code-2-assign-associate-that-code-to-a-specific-user-from-a-dropdown-list-of-all-registered-users-and-3-view-a-list-of-all-generated-codes-with-their-associated-user-and-status-used-unused-the-backend-must-store-activation-codes-linked-to-users-and-validate-them-when-a-user-submits-an-activation-code-on-the-activation-screen",
+      "title": "Add a dedicated 'Generate Activation Codes' section to the Admin Dashboard. The admin must be able to: (1) generate a unique activation code, (2) assign/associate that code to a specific user from a dropdown list of all registered users, and (3) view a list of all generated codes with their associated user and status (used/unused). The backend must store activation codes linked to users and validate them when a user submits an activation code on the Activation screen.",
+      "reqIds": [
+        "REQ-19"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-a-contact-administrator-button-link-on-the-login-page-visible-before-login-linking-to-https-t-me-kuberpanelgroup-so-users-can-reach-the-admin-directly-from-the-login-screen-the-link-must-open-in-a-new-tab",
+      "title": "Add a 'Contact Administrator' button/link on the Login page (visible before login), linking to https://t.me/kuberpanelgroup so users can reach the admin directly from the login screen. The link must open in a new tab.",
+      "reqIds": [
+        "REQ-20"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-ensure-the-admin-dashboard-user-management-section-always-displays-all-registered-users-in-a-full-paginated-or-scrollable-list-every-registered-user-must-be-visible-regardless-of-their-activation-status-the-list-must-include-user-email-registration-date-activation-status-and-action-buttons-activate-deactivate-assign-activation-code-the-admin-panel-must-fetch-and-display-the-complete-user-list-on-load",
+      "title": "Ensure the Admin Dashboard User Management section always displays ALL registered users in a full, paginated or scrollable list. Every registered user must be visible regardless of their activation status. The list must include user email, registration date, activation status, and action buttons (activate/deactivate, assign activation code). The admin panel must fetch and display the complete user list on load.",
+      "reqIds": [
+        "REQ-21"
+      ],
+      "version": 1
+    },
+    {
+      "id": "feature-add-an-update-commission-rates-section-in-the-admin-dashboard-where-the-admin-can-update-the-commission-percentage-rates-for-each-fund-type-gaming-stock-political-mixed-the-updated-rates-must-be-stored-in-the-backend-and-used-for-all-future-commission-calculations-the-my-commission-screen-must-reflect-the-currently-configured-rates-admin-can-also-update-which-fund-type-is-active-applicable-for-a-specific-user-s-commission-calculation",
+      "title": "Add an 'Update Commission Rates' section in the Admin Dashboard where the admin can update the commission percentage rates for each fund type (Gaming, Stock, Political, Mixed). The updated rates must be stored in the backend and used for all future commission calculations. The My Commission screen must reflect the currently configured rates. Admin can also update which fund type is active/applicable for a specific user's commission calculation.",
+      "reqIds": [
+        "REQ-22"
+      ],
+      "version": 1
+    }
+  ],
+  "new_feature_requests": [
+    {
+      "id": "AR-1",
+      "summary": "Logo splash screen on app open",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-2",
+      "summary": "User registration and login with Gmail ID and password",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-3",
+      "summary": "Admin login with teamofindia97@gmail.com / Admin@123 and full system management",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-4",
+      "summary": "Dashboard with 11 box-style options after login",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-5",
+      "summary": "Bank account add option with internet banking ID, admin verification flow",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-6",
+      "summary": "Gaming Fund (15%), Stock Fund (30%), Political Fund (30%), Mixed Fund (25%) options with bank add",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-7",
+      "summary": "My Commission - live commission display for users",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-8",
+      "summary": "Live Fund Activity display for users",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-9",
+      "summary": "Withdrawal option with USDT/UPI/Bank account methods and total commission check",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-10",
+      "summary": "Activation system - user needs activation code from admin to use dashboard options",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-11",
+      "summary": "Contact Support with Telegram and WhatsApp links managed by admin",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-12",
+      "summary": "Withdrawal History - user can view all past withdrawals",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-13",
+      "summary": "Admin AI-simulated fund activity, commission, and withdrawal for show-off/demo purposes",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-18",
+      "summary": "Build the backend data models and Motoko actor to support: users (email, hashed password, activation status, bank accounts, commission balance, activation code, withdrawal history), fund accounts (bank linked to each fund type), fund activity log entries (user, fund type, amount, type credit/debit, timestamp), withdrawal records (user, amount, method, status, timestamp), and admin-configurable settings (telegram support link, whatsapp support link).",
+      "reqIds": [
+        "REQ-5"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "AR-19",
+      "summary": "Real-time live fund activity feed showing transactions as they happen (like video reference), animated/auto-updating",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-20",
+      "summary": "Real-time commission auto-calculated and added based on active fund type (e.g., 15% gaming, 30% stock, etc.)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-21",
+      "summary": "Admin panel: dedicated option to generate activation codes for users",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-22",
+      "summary": "Contact Administrator link/button on login page so users can reach admin before logging in",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-23",
+      "summary": "Admin panel: all registered users visible and manageable (full user list always shown)",
+      "reqIds": [],
+      "status": "pending"
+    },
+    {
+      "id": "AR-24",
+      "summary": "Admin can change/update funding options and commission rates for users from admin panel",
+      "reqIds": [],
+      "status": "pending"
+    }
+  ],
+  "gameProjectType": "none",
+  "projectName": "Kuber Panel",
+  "clarification_mode": "instant",
+  "clarification_rounds": 0
+}
